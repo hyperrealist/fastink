@@ -1,0 +1,9 @@
+models/
+.venv/
+src/
+__pycache__/
+*.log
+cache/
+telemetry/
+.claude/
+.DS_Store
