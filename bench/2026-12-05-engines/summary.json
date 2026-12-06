@@ -63,7 +63,20 @@
     "q3": 0.39923028992068393
    },
    "decode_j_per_token_overall": 0.37649124947167517,
-   "decode_watts": 35.016582469319424
+   "decode_watts": 35.016582469319424,
+   "sys_lag_s": {
+    "e_fastink": 2
+   },
+   "decode_j_per_token_sys_overall_at_lag": 0.6869893789521655,
+   "decode_watts_sys_at_lag": 63.89529710818647,
+   "rest_of_machine_w": {
+    "e_fastink": [
+     29.84,
+     20
+    ]
+   },
+   "decode_j_per_token_sys_overall_lagfree": 0.6973786847411552,
+   "decode_watts_sys_lagfree": 64.86158246931942
   },
   "context": {
    "1000": {
@@ -1647,7 +1660,20 @@
     "q3": 0.5089618358347151
    },
    "decode_j_per_token_overall": 0.5018977512467987,
-   "decode_watts": 33.212235388699
+   "decode_watts": 33.212235388699,
+   "sys_lag_s": {
+    "e_fastink_plain": 2
+   },
+   "decode_j_per_token_sys_overall_at_lag": 0.9362917133687707,
+   "decode_watts_sys_at_lag": 61.95752162595539,
+   "rest_of_machine_w": {
+    "e_fastink_plain": [
+     30.88,
+     71
+    ]
+   },
+   "decode_j_per_token_sys_overall_lagfree": 0.9685511510289401,
+   "decode_watts_sys_lagfree": 64.092235388699
   },
   "context": {
    "1000": {
@@ -2453,7 +2479,20 @@
     "q3": 1.3107797583223901
    },
    "decode_j_per_token_overall": 1.4113702146770113,
-   "decode_watts": 21.595817440236335
+   "decode_watts": 21.595817440236335,
+   "sys_lag_s": {
+    "e_llama_dspark_nocram": 1
+   },
+   "decode_j_per_token_sys_overall_at_lag": 2.4421924269412307,
+   "decode_watts_sys_at_lag": 37.36875077686135,
+   "rest_of_machine_w": {
+    "e_llama_dspark_nocram": [
+     15.69,
+     568
+    ]
+   },
+   "decode_j_per_token_sys_overall_lagfree": 2.4364456432164117,
+   "decode_watts_sys_lagfree": 37.28081744023633
   },
   "context": {
    "1000": {
@@ -2984,7 +3023,20 @@
     "q3": 1.181676051434883
    },
    "decode_j_per_token_overall": 1.17333173580154,
-   "decode_watts": 26.675636632595932
+   "decode_watts": 26.675636632595932,
+   "sys_lag_s": {
+    "e_llama_plain_32k_r2": 1
+   },
+   "decode_j_per_token_sys_overall_at_lag": 2.11894333460927,
+   "decode_watts_sys_at_lag": 48.17406766934892,
+   "rest_of_machine_w": {
+    "e_llama_plain_32k_r2": [
+     21.76,
+     299
+    ]
+   },
+   "decode_j_per_token_sys_overall_lagfree": 2.130448483292522,
+   "decode_watts_sys_lagfree": 48.43563663259593
   },
   "context": {
    "1000": {
@@ -4692,7 +4744,20 @@
     "q3": 1.0418694724015825
    },
    "decode_j_per_token_overall": 1.03236363252549,
-   "decode_watts": 22.862460071606616
+   "decode_watts": 22.862460071606616,
+   "sys_lag_s": {
+    "e_mlxvlm": 2
+   },
+   "decode_j_per_token_sys_overall_at_lag": 2.041727784711987,
+   "decode_watts_sys_at_lag": 45.21557955395633,
+   "rest_of_machine_w": {
+    "e_mlxvlm": [
+     22.79,
+     228
+    ]
+   },
+   "decode_j_per_token_sys_overall_lagfree": 2.061681078229609,
+   "decode_watts_sys_lagfree": 45.657460071606614
   },
   "context": {
    "1000": {
@@ -4990,6 +5055,79 @@
     "wall_total": 89.02182950000133
    }
   }
+ },
+ "mlxvlm_dspark": {
+  "engine": "mlx-vlm",
+  "label": "mlx-vlm + DSpark drafter",
+  "speculative": true,
+  "runs": [
+   "../2026-12-06-mlxvlm-dspark/data/vlm_ds_1"
+  ],
+  "dropped_after_failure": {},
+  "memory": {
+   "../2026-12-06-mlxvlm-dspark/data/vlm_ds_1": {
+    "peak_wired_gb": 24.39,
+    "start_wired_gb": 1.68,
+    "peak_rss_gb": 10.11,
+    "min_avail_gb": 2.72,
+    "swap_growth_gb": 0.0,
+    "killed": null
+   }
+  },
+  "not_clean": [],
+  "agent": {
+   "replies": 18,
+   "decode_tps": {
+    "n": 18,
+    "median": 36.19812888247326,
+    "min": 19.353298754276178,
+    "max": 41.81764324491243,
+    "q1": 34.91661749327076,
+    "q3": 38.35161528079809
+   },
+   "decode_overall": 28.119117364982575,
+   "ttft": {
+    "n": 18,
+    "median": 3.6868235415022355,
+    "min": 2.1062449159944663,
+    "max": 11.02391400000488,
+    "q1": 2.355307875011931,
+    "q3": 8.05565095799102
+   },
+   "out_tokens": {
+    "n": 18,
+    "median": 199.5,
+    "min": 93,
+    "max": 1024,
+    "q1": 110,
+    "q3": 657
+   },
+   "decode_j_per_token": {
+    "n": 18,
+    "median": 0.829429377953234,
+    "min": 0.7377564675911614,
+    "max": 1.5455908357083274,
+    "q1": 0.7755698664394426,
+    "q3": 0.8760362684715064
+   },
+   "decode_j_per_token_overall": 1.0810875298302245,
+   "decode_watts": 30.399227133115183,
+   "sys_lag_s": {
+    "../2026-12-06-mlxvlm-dspark/data/vlm_ds_1": 1
+   },
+   "decode_j_per_token_sys_overall_at_lag": 1.9464304596110216,
+   "decode_watts_sys_at_lag": 54.731906536579295,
+   "rest_of_machine_w": {
+    "../2026-12-06-mlxvlm-dspark/data/vlm_ds_1": [
+     23.87,
+     165
+    ]
+   },
+   "decode_j_per_token_sys_overall_lagfree": 1.929976194796853,
+   "decode_watts_sys_lagfree": 54.26922713311518
+  },
+  "context": {},
+  "decode_points": []
  },
  "mlxvlm_ps512": {
   "engine": "mlx-vlm",

@@ -1,0 +1,24 @@
+13:46:41 vlm_ds_1: start (vlm_ds; memory free 90%, disk 105 GB; swap 390.81M)
+13:46:41 vlm_ds_1: env HF_HUB_OFFLINE=1 <repo>/.venv/bin/python -m mlx_vlm.server --model models/mlx4 --host 127.0.0.1 --port 8096 --draft-model models/dspark-vlm --draft-kind dflash --draft-block-size 4
+13:46:50 vlm_ds_1: ready after 8 s
+13:53:12 vlm_ds_1: done
+13:53:13 vlm_ds_1: stopped, no process left
+vlm_ds_1 memory: peak wired 24.4 GB (start 1.7), peak engine RSS 10.1 GB, min avail 2.7 GB, swap 0.38 -> max 0.38 GB
+13:54:23 fink_1: start (fink; memory free 89%, disk 105 GB; swap 374.81M)
+13:54:23 fink_1: zsh -c cd <worktree> && export PYTHONPATH=. && exec .venv/bin/python -m fastink.server --model models/mlx4 --port 8093 --cache-dir <repo>/bench/tmp/mlxds/cache_fink_1 --disk-cache-gb 1
+13:54:33 fink_1: ready after 9 s
+13:57:00 fink_1: done
+13:57:01 fink_1: stopped, no process left
+fink_1 memory: peak wired 22.5 GB (start 1.5), peak engine RSS 14.0 GB, min avail 3.6 GB, swap 0.37 -> max 0.37 GB
+13:58:10 vlm_1: start (vlm; memory free 89%, disk 105 GB; swap 374.81M)
+13:58:10 vlm_1: env HF_HUB_OFFLINE=1 <repo>/.venv/bin/python -m mlx_vlm.server --model models/mlx4 --host 127.0.0.1 --port 8096
+13:58:18 vlm_1: ready after 7 s
+14:06:03 vlm_1: done
+14:06:04 vlm_1: stopped, no process left
+vlm_1 memory: peak wired 24.9 GB (start 1.5), peak engine RSS 11.5 GB, min avail 2.5 GB, swap 0.37 -> max 0.37 GB
+14:07:14 vlm_ds_2: start (vlm_ds; memory free 89%, disk 105 GB; swap 374.81M)
+14:07:14 vlm_ds_2: env HF_HUB_OFFLINE=1 <repo>/.venv/bin/python -m mlx_vlm.server --model models/mlx4 --host 127.0.0.1 --port 8096 --draft-model models/dspark-vlm --draft-kind dflash --draft-block-size 4
+14:07:23 vlm_ds_2: ready after 8 s
+14:13:45 vlm_ds_2: done
+14:13:46 vlm_ds_2: STILL RUNNING
+vlm_ds_2 memory: peak wired 24.2 GB (start 1.4), peak engine RSS 11.8 GB, min avail 2.8 GB, swap 0.37 -> max 0.37 GB

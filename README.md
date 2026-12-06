@@ -20,12 +20,19 @@ Every number below is measured through each engine's own OpenAI-compatible serve
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/decode-dark.svg">
-  <img alt="Bar chart of decode speed in Claude Code-like agent turns, median tokens per second: fastink 96.5, fastink without its drafter 67.2, llama.cpp 22.9, mlx-vlm 22.3, llama.cpp with the DSpark drafter 16.4." src="docs/charts/decode-light.svg">
+  <img alt="Bar chart of decode speed in Claude Code-like agent turns, median tokens per second: fastink 96.5, fastink without its drafter 67.2, mlx-vlm with the DSpark drafter 36.2, llama.cpp 22.9, mlx-vlm 22.3, llama.cpp with the DSpark drafter 16.4." src="docs/charts/decode-light.svg">
 </picture>
 
 **Decode.** In Claude Code-like agent turns, fastink decodes 96.5 tok/s (median): 4.2× llama.cpp (22.9) and
-4.3× mlx-vlm (22.3). Without its drafter it still decodes 67.2 tok/s. llama.cpp's own drafter for this
-model, DSpark, made it slower here (16.4 tok/s).
+2.7× mlx-vlm with the model's DSpark drafter (36.2; 22.3 without it). Without its own drafter fastink still
+decodes 67.2 tok/s. mlx-vlm accepted 52% of DSpark's drafted tokens: 66–86% in 15 of its 18 replies, but
+25–28% in two that decoded at 19–20 tok/s, below its slowest reply without the drafter (21.8). Those two hold
+29% of its tokens and 42% of its decode time, so over all tokens it averaged 28.1 tok/s (34.1 without them;
+fastink 93.0). In llama.cpp the same drafter made decoding slower (16.4 tok/s). The mlx-vlm + DSpark bar was
+measured a day after the others, with the same versions; fastink and mlx-vlm without a drafter, re-run in that
+session, came within 4% of their bars (100.0 and 22.5 tok/s). At temperature 1 each engine samples its own
+replies, and the drafter changes mlx-vlm's (8 of the 18 differ in length with and without it), so the medians
+compare different replies.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/prefill-dark.svg">
@@ -74,17 +81,50 @@ without its drafter, against 19 tok/s for llama.cpp and 18 for mlx-vlm. At 96k, 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/charts/energy-dark.svg">
-  <img alt="Bar chart of energy per decoded token in agent turns, median joules: fastink 0.37, fastink without its drafter 0.50, mlx-vlm 1.01, llama.cpp 1.16, llama.cpp with the DSpark drafter 1.28." src="docs/charts/energy-light.svg">
+  <img alt="Bar chart of energy per decoded token in agent turns, median joules: fastink 0.37, fastink without its drafter 0.50, mlx-vlm with the DSpark drafter 0.83, mlx-vlm 1.01, llama.cpp 1.16, llama.cpp with the DSpark drafter 1.28." src="docs/charts/energy-light.svg">
 </picture>
 
-**Energy.** Faster decode at similar power means less energy per token. fastink uses 0.37 J per token,
-against 1.16 J for llama.cpp and 1.01 J for mlx-vlm: about a third. This counts CPU, GPU and DRAM during
-decode.
+**Energy.** fastink's CPU, GPU and DRAM draw more power while decoding (37 W, against 27 W for llama.cpp and
+30–31 W for mlx-vlm with its drafter), but it finishes so much sooner that each token takes less energy. These
+figures cover decoding only, not prefill. Over all tokens, that favours fastink against every engine here, because
+its lead in prefill energy is smaller; by the median over replies it does not against mlx-vlm or llama.cpp with its
+drafter. Counting each turn from request to last token ⁷, fastink used 43% of llama.cpp's CPU + GPU + DRAM energy
+per token (median; 45% over all tokens) instead of 33%. Part of that gap is fastink's own shortfall: each of the 6 prompts was sent three times (seeds
+1–3), and on the second and third sending llama.cpp served all but 4 tokens of the prompt from its cache in 10 of 12
+turns (in the other 2, only the shared prefix), while fastink's prefix cache reused only the 604-token prefix all the
+prompts share (592 of it on three of the six). We haven't found why. Had llama.cpp prefilled those turns as well (its
+own seed-1 prefill energy put in for them), the median would have been 34% and all tokens 38% (our estimate:
+llama.cpp's first request found nothing cached, so that one turn's prefill is scaled by 0.80, the share of it that
+llama.cpp with its drafter still spent on the same prompt with the shared prefix cached). Measured on the first
+sendings alone, where both engines reused only the shared prefix, fastink used 38% (median) and 47% (all tokens),
+against 42% and 47% on the second and third; but on those 6 turns fastink wrote 1394 tokens and llama.cpp 2407, which
+raises fastink's per-token share of prefill, so neither split settles how much the cache shortfall costs. Against mlx-vlm, run without its prefix cache (off by default), the whole turn gave 28–30%
+(median) and 36–39% (all tokens; decode only 36–38%). Per turn instead of per token, on the same 18 turns, fastink
+used 35% of llama.cpp's energy and 36–37% of mlx-vlm's in total, but that rests on how long the replies ran, which
+differed: llama.cpp wrote 9138 tokens, fastink 6955, and fastink without its drafter 9980. Compared within a day, as
+medians over replies: on Dec 5, fastink used 0.39 J per token against 1.18 J for llama.cpp and 1.04 J for mlx-vlm
+(33% and 38% of theirs); on Dec 6, 0.39 J against 0.84 and 0.86 J for mlx-vlm with its drafter in two runs (45–46%).
+Over all tokens, on these three counters, DSpark cost mlx-vlm 5–6% more energy: 1.08 and 1.09 J in two runs on
+Dec 6, against 1.03 J in one run without it that day (fastink 0.39 J). On the whole machine (the SMC's system power counter, lag-free
+estimate ⁷) that cost did not show: the two drafter runs used 1% and 4% less than the run without, about as much as they differ from
+each other (3%). On a lag-free estimate from that counter, fastink uses a third or a little more of the energy per
+decoded token of either engine (33–37%), compared within a day: on Dec 5, 0.72 J against 2.14 J for llama.cpp and 2.07 J
+for mlx-vlm; on Dec 6, 0.69 J against 1.88 and 1.94 J for mlx-vlm with its drafter and 1.96 J without. Over whole turns,
+from request to last token, it is 45% of llama.cpp's and 37–39% of mlx-vlm's (an estimate that takes the rest of the
+machine to draw in prefill what it drew while decoding). That likely overstates fastink's share: in fastink's prefill
+the rest of the machine drew 19–22 W, against 29–30 W in its decode (medians of 11–12 readings, prefills of 4 s or
+more), and reading the counter directly over whole turns at each run's lag gives 43% of llama.cpp's and 35–37% of
+mlx-vlm's. The whole
+machine drew 67 W for fastink, 49 W for llama.cpp and 46 W for mlx-vlm on Dec 5, and 66 W for fastink and 53–55 W for
+mlx-vlm with its drafter (44 W without) on Dec 6. That counter lags the others by 1–2 s, so these are lag-free
+estimates over all tokens ⁷, and both engines read 3–6% lower on it on Dec 6 than on Dec 5 ⁶. Neither counter is power at the wall.
 
 | | fastink | llama.cpp | mlx-vlm |
 |---|---|---|---|
-| Agent turns, decode tok/s (median) | 96.5 | 22.9 | 22.3 |
-| Energy per token, J | 0.37 | 1.16 | 1.01 |
+| Agent turns, decode tok/s (median) | 96.5 | 22.9 | 36.2 ⁶ (22.3 without) |
+| Energy per decoded token, CPU + GPU + DRAM, median over replies, J ⁷ | 0.39 | 1.18 | 0.84, 0.86 ⁶ (1.04 without) |
+| Energy per decoded token, whole machine (lag-free estimate), all tokens, Dec 5, J ⁷ | 0.72 | 2.14 | — (2.07 without) |
+| Energy per decoded token, whole machine (lag-free estimate), all tokens, Dec 6, J ⁷ | 0.69 | — | 1.88, 1.94 ⁶ (1.96 without) |
 | Prefill tok/s at 8k / 32k / 60k | 561 / 504 / 456 | 176 / 127 / 94 ¹ | 301 / 254 ² / 229 ² |
 | Next turn at 32k, s | 0.55 | 2.1 ¹ | — ³ |
 | Agent session, total wait to 55k, s | 118 | 565 ⁴ | — ⁵ |
@@ -93,7 +133,73 @@ decode.
 ¹ With `--cache-ram 0`; as shipped, llama.cpp swapped from 24k. ² With `--prefill-step-size 512`; as shipped,
 mlx-vlm ran out of GPU memory by 12k. ³ Out of GPU memory before 32k (with its prefix cache: 1.6 s at 4k).
 ⁴ With an 8-bit KV cache and `--cache-ram 0`; with the default 16-bit cache it swapped at 44k. ⁵ Out of GPU
-memory at 17k; with its prefix cache and prefill step 512, it refused the turn at 39k.
+memory at 17k; with its prefix cache and prefill step 512, it refused the turn at 39k. ⁶ With the model's
+DSpark drafter, measured a day later (Dec 6) with the same versions, in two runs (the charts show the first, 36.2 tok/s); in
+brackets, without it (Dec 5, except the Dec 6 whole-machine row, from a run that day). The controls re-run on Dec 6
+came within 5% of their Dec 5 speed and CPU + GPU + DRAM energy (medians; fastink 0.387 against 0.393 J). On the
+whole machine (lag-free estimate) both read 3–6% lower on Dec 6 (mlx-vlm without the drafter 1.96 against 2.07 J,
+fastink 0.69 against 0.72 J). For mlx-vlm, most of that is the rest of the machine (the counter minus CPU, GPU and
+DRAM), which drew 2.2 W less. fastink's 3% can't be split that way: its rest of the machine drew 0.2–1.0 W less,
+depending on the lag and which readings are used. Why the rest of the machine drew less, we don't know. Heat
+may be part of it, but the measures disagree: in that mlx-vlm pair the Dec 6 run met more thermal pressure
+(moderate or heavy in 83% of its decode samples, none on Dec 5) yet its die, GPU and CPU sensors read 2–5 °C lower;
+of the two drafter runs of Dec 6 (one session, 3% apart on that counter), the second met more pressure (heavy in
+half its decode samples; the first moderate in 28%, heavy in none) and read 0.5–1.5 °C higher. In both pairs the run with more thermal
+pressure drew less in the rest of the machine (2.2 and 1.3 W), in the mlx-vlm pair with its fans 2000 rpm faster.
+That pair can't separate the day from the heat; the drafter pair, one session on one day, shows the rest of the
+machine moving by 1.3 W within a day. Each arm's agent turns ran once a day (mlx-vlm with its drafter
+twice), heat and time of day were not controlled within a day, and the arms were not repeated in reversed order: fastink's runs in the table met nominal thermal pressure throughout their decode
+windows, llama.cpp's (in the evening) moderate pressure in 61% of its decode samples, and mlx-vlm's without the
+drafter on Dec 6 moderate or heavy pressure in 83% (heavy in 33%); that run came within 1% of the Dec 5 one
+(nominal pressure throughout) in median speed and within 2% in CPU + GPU + DRAM energy (1.02 against 1.04 J). llama.cpp's column is
+without the drafter, which made it slower (16.4 tok/s, 1.29 J; 2.44 J for the whole machine, Dec 5). ⁷ The SMC's
+counter is one reading a second, and it changes 1–2 s after the CPU, GPU and DRAM counters: the lag at which
+their second-to-second changes correlate best is 2 s in all four of fastink's runs, and 1 s or 2 s in llama.cpp's
+and mlx-vlm's, depending on the run. Read without the lag, energy moves across each decode window's edges, and
+which way depends on whether the engine's CPU, GPU and DRAM draw more inside the window or in the 3 s before it.
+fastink's draw more inside (35–36 W against 22 W, medians over replies of each window's mean), so without the lag it read low: 12%
+under the lag-free estimate over all tokens on Dec 5 and 10.5% on Dec 6, both counted pro rata at the window edges
+(14.5% and 13.4% under the row's figures, which also fix the edges; see below), and on each day 6 of its 18 replies (median window
+2.2 s) came out with less whole-machine than CPU + GPU + DRAM energy, which cannot be. mlx-vlm's draw more before
+(31–35 W against 22–30 W), so it read 2–5% high; llama.cpp read 3% low (0.5% high with its drafter). Against
+mlx-vlm, both errors favoured fastink. So the row sums all decode windows and uses an
+estimate that hardly depends on the lag: CPU + GPU + DRAM energy plus the rest of the machine's power, taken as
+constant at its median well inside decode windows of at least 8 s (a second more or less of lag moves that median
+by up to 1 W). fastink's replies are short, so in the row's runs its median rests on 18 and 20 readings in 4 of its 18
+windows (the others' on 165–568); taking every reading inside its windows instead raises its figure by 0.1% and
+1.1%. Reading the counter itself at 1 s or at 2 s gives between 7.1% less and 1.3% more than the row,
+in every run, and at 1.5 s between 3.2% and 0.1% less (against the pro rata estimate that `summary.json` uses, 5% less
+to 2% more, and 1.4% less to 2.0% more); at each run's own lag it reads fastink 4% and 7% under the row and the
+others 1.6% under to 0.1% over, so the row's reading is, if anything, against fastink. This way of reading the counter was chosen after seeing the data:
+earlier drafts, not published, read it per reply, at 0 s, at fixed shifts and at each run's lag, and most of those
+read fastink lower. The rest of the machine drew 29–31 W in fastink's runs and 21–24 W in the others' (16 W for
+llama.cpp with its drafter), and we don't know why. The speeds are in
+`bench/2026-12-05-engines/summary.json` (Dec 5, from `tools/engine_charts.py`) and computed by `summary.py` in
+`bench/2026-12-06-mlxvlm-dspark/` (Dec 6). Every energy and watt figure in this section and the table comes from
+`lag.py` there, which also prints the pro rata values that `summary.json` and the charts use. The CPU, GPU and DRAM counters each give the mean over the second before the reading, so the second in which a
+reply ends is partly reply and partly the harness's 2 s pause before the next request, when they drew 0.5–0.6 W for
+fastink (1.5 W without its drafter) and 0.2–0.7 W for the others. Counted pro rata, the reply's part of that second gets the second's mean and
+the rest falls outside the reply; the figures here take the pause's part at the level of the next second, which lies
+wholly in the pause (and the same for the second in which a request arrives, in the whole-turn figures; each run's first request
+came straight after an unrecorded warm-up request, with no pause, and leaving that edge out moves the whole-turn
+ratios by 0.11 point or less over all tokens and the medians not at all). That is an
+estimate: if the draw tails off after the last token, it gives the reply slightly too much. It adds 5–9% to
+fastink's medians over replies (3% on the whole machine) and 1–4% to the others' (under 1%), because fastink's
+replies are short. Against a draw that drops at once at the last token, it gives 0.1–0.3% more to fastink's decode
+energy and 0.1–0.7% more to the others' (summed over the turns checked), which favours fastink by 0.2–0.6% against
+llama.cpp and mlx-vlm without drafters and moves it by 0.2% or less either way against those with them. That check
+needs two readings inside decode before the last token, so it covers every turn of the others but only 10 and 12 of
+fastink's 18: on its 8 and 6 shortest replies (under 2 s of decode) the second holding the last token adds 19% and 51%
+to their decode energy, 46% of what this edge adds in fastink's runs, and how the draw ends there is not known. The charts and `summary.json` still count that second pro rata, so they show every engine lower and
+fastink most (0.37 J against 0.39 J): in them fastink's share of llama.cpp's and mlx-vlm's energy (medians) is 1.5–3.8% smaller than
+in the text, and of mlx-vlm with DSpark 0.6% larger, because the charts set Dec 5's fastink against that Dec 6 run
+(within a day, pro rata makes the shares 1.5–5.8% smaller). Where prefill ends and decoding starts inside a turn can't be placed to better than a second either: estimated
+from the neighbouring seconds, it moves the decode-only figures by −1.5% to +0.9%, and the whole-turn figures not at
+all. Both estimates raise fastink's decode-only share of every other engine's energy in medians over replies (by
+0.4–3.7%), and over all tokens in 11 of 12 cases (−0.2% to +1.3%). They can be made only on turns with a whole
+reading on that side of the boundary (fastink 9–12 of 18, llama.cpp 3–18, mlx-vlm all 18), so the decode-only ratios
+given likely lean fastink's way, by about that much where it can be checked and by an unknown amount elsewhere; the
+whole-turn ratios don't have this boundary. `lag.py` prints each figure both ways.
 
 ### Speculative decoding
 
@@ -151,8 +257,12 @@ to re-check each setting on another Mac.
     restarted. `APC_ENABLED=1` turns on its prefix cache, which is off by default. Its own
     `mlx_vlm.generate` command gives the same speed as the server (343 tok/s prefill and 22.5 tok/s decode
     at 1k), so the server's batching is not the cause.
-  - Drafters: fastink's DFlash2, and llama.cpp's DSpark drafter (`--spec-type draft-dspark`) as a
-    separate bar.
+  - Drafters: fastink's DFlash2, and the DSpark drafter released with the model, in llama.cpp
+    (`--spec-type draft-dspark`) and in mlx-vlm (`--draft-model <dir> --draft-kind dflash
+    --draft-block-size 4`), each as a separate bar. For mlx-vlm the release's `mtp.safetensors` was
+    converted with mlx-vlm 0.8.3's `python -m mlx_vlm.split_mtp` and kept in bf16. Block 4 was the faster of
+    the 2 block sizes tried, one run each, on other prompts (3 long prompts at temperature 0) with mlx-vlm
+    0.8.3: 30.2 tok/s, against 23.1 for block 8, the drafter's configured size.
 - **Timing:** on the client, from the streamed reply. Time to first token is the wait. Decode tok/s runs
   from the first streamed token to the last.
 - **Agent turns:** the 6 Claude Code-like conversations in `tools/cc_prompts.py` (system prompt and 4
@@ -168,9 +278,21 @@ to re-check each setting on another Mac.
   from swapping, so it kills processes instead. mlx-vlm's prefix cache once wrote 15 GB and filled the disk.
   The three runs made while the disk was full were discarded and re-run. From then on the cache was limited
   to 8 GB on disk (`APC_DISK_MAX_GB=8`; the default is 20) and deleted after each run.
-- **Energy:** CPU + GPU + DRAM power from macOS's IOReport energy counters, sampled once a second by
-  `python -m fastink.telemetry` (no sudo). It is integrated over each reply's decode time and divided by
-  the reply's tokens. The display and the rest of the machine are not counted.
+- **Energy:** CPU + GPU + DRAM power from macOS's IOReport energy counters, and whole-machine power from the
+  SMC's `PSTR` counter, both sampled once a second by `python -m fastink.telemetry` (no sudo). CPU + GPU +
+  DRAM is integrated over each reply's decode time and divided by the reply's tokens; the charts and the
+  medians use it, and it leaves out the rest of the machine. The second in which a reply ends is part reply, part
+  pause: the text and table take the pause's part at the pause's level, the charts and `summary.json` pro rata;
+  the first adds 3–9% to fastink's figures and 0.3–4% to the others' (footnote 7), so in the charts fastink's share
+  of llama.cpp's and mlx-vlm's energy is 1.5–3.8% smaller than in the text and of mlx-vlm with DSpark 0.6% larger. The whole-machine counter is one reading a
+  second and lags the others by 1 or 2 s, depending on the run, so it is given over all decode windows
+  together, as CPU + GPU + DRAM energy plus the rest of the machine's power measured well inside long decode
+  windows (`rest_of_machine` in `tools/engine_charts.py`). Reading the counter at each run's measured lag
+  (`sys_lag`) instead gives within 1% of that for llama.cpp and mlx-vlm and 1.5–3.8% less for fastink, counted pro
+  rata as `summary.json` does; against the text's figures, which fix the edges, 1.6% less to 0.1% more for llama.cpp
+  and mlx-vlm and 4–7% less for fastink. `summary.json` has both. Over all tokens the whole machine was 1.7–2.0× CPU + GPU + DRAM. The same engine
+  read 3–6% apart on two days, so whole-machine figures are compared within a day. Neither is power at the
+  wall.
 - **Thinking:** the long-prompt and session requests send `reasoning_effort: "none"`. fastink then answers
   without thinking. llama.cpp and mlx-vlm think anyway, so their 256 tokens are all reasoning. This changes
   what the replies say, not how fast tokens come, and every engine decodes the same number of tokens.
@@ -180,7 +302,9 @@ to re-check each setting on another Mac.
   so a near-tie can go the other way ([fastink/HARDWARE.md](fastink/HARDWARE.md)). llama.cpp with and
   without DSpark gave identical replies to all 3 prompts compared.
 
-Raw results, the summary and the scripts: `bench/2026-12-05-engines/`, `tools/engine_compare.py`,
+Raw results, the summary and the scripts: `bench/2026-12-05-engines/`, `bench/2026-12-06-mlxvlm-dspark/`
+(mlx-vlm with DSpark: `summary.py` computes the Dec 6 numbers and acceptance counts, `lag.py` the
+energy and watt figures in the Speed section and table and the checks in footnotes 6 and 7; the block-size runs are in `tune/`), `tools/engine_compare.py`,
 `tools/engine_charts.py`.
 
 ## Requirements

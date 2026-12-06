@@ -36,8 +36,11 @@ ap.add_argument("--label", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--model", default="local", help="model id sent in requests")
 ap.add_argument("--tokenizer", default="models/mlx4")
+ap.add_argument("--effort-map", default="", help="rename reasoning_effort values for models with other names, "
+                "e.g. none=off,medium=high")
 ap.add_argument("tests", nargs="+")
 args = ap.parse_args()
+EFFORT = dict(kv.split("=", 1) for kv in args.effort_map.split(",") if kv)
 URL = f"http://127.0.0.1:{args.port}/v1/chat/completions"
 tok = AutoTokenizer.from_pretrained(args.tokenizer)
 _corpus = None
@@ -94,6 +97,8 @@ def session_files(n, salt):
 def stream(body):
     """POST a streamed chat completion; return timings and counts measured on the client."""
     body = dict(body, model=args.model, stream=True, stream_options={"include_usage": True})
+    if body.get("reasoning_effort") in EFFORT:
+        body["reasoning_effort"] = EFFORT[body["reasoning_effort"]]
     req = urllib.request.Request(URL, json.dumps(body).encode(),
                                  {"Content-Type": "application/json", "Authorization": "Bearer local"})
     t_start = time.time()
@@ -193,7 +198,7 @@ with open(args.out, "a") as fo:
             if name is None:
                 print(f"{args.label}: warm-up {'ERR ' + r['err'] if r.get('err') else 'ok'}", flush=True)
                 continue
-            r.update(label=args.label, test=name, t=time.time())
+            r.update(label=args.label, test=name, t=time.time(), **({"effort_map": EFFORT} if EFFORT else {}))
             fo.write(json.dumps(r) + "\n"); fo.flush()
             if r.get("err"):
                 print(f"{args.label:14s} {name:34s} ERR {r['err']}", flush=True)

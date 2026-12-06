@@ -6,7 +6,8 @@ usage: python3 tools/engine_charts.py RESULTS_DIR CHART_DIR
   wired_gb, engine_rss_gb, killed) and notes.json ({config: {"at": N, "why": [...], "short": "..."}} for limits
   seen outside the request log, e.g. a server that could not start; "os_killed": {run: why} for runs whose
   server macOS killed, as its system log shows). Any .jsonl may be gzipped (.jsonl.gz).
-  CONFIGS says which runs make up each configuration. Writes RESULTS_DIR/summary.json and
+  CONFIGS says which runs make up each configuration; a run named DIR/NAME is read from DIR (relative to
+  RESULTS_DIR) as cmp_NAME.jsonl and so on, for a run recorded in another bench folder. Writes RESULTS_DIR/summary.json and
   CHART_DIR/<chart>-{light,dark}.svg. Standard library only.
 
 Spread: each context length is measured with 3 different prompts; charts show the median and whiskers from
@@ -26,6 +27,7 @@ CONFIGS = {
     "llama_nocram": ("llama.cpp", "llama.cpp, --cache-ram 0", False, ["e_llama_nocram", "e_llama_nocram_96k"]),
     "llama_q8": ("llama.cpp", "llama.cpp, 8-bit KV", False, ["e_llama_q8_nocram"]),
     "mlxvlm": ("mlx-vlm", "mlx-vlm", False, ["e_mlxvlm", "e_mlxvlm_short", "e_mlxvlm_fresh", "e_mlxvlm_sess"]),
+    "mlxvlm_dspark": ("mlx-vlm", "mlx-vlm + DSpark drafter", True, ["../2026-12-06-mlxvlm-dspark/data/vlm_ds_1"]),
     "mlxvlm_ps512": ("mlx-vlm", "mlx-vlm, prefill step 512", False, ["e_mlxvlm_ps512", "e_mlxvlm_ps512_long"]),
     "mlxvlm_apc": ("mlx-vlm", "mlx-vlm, prefix cache on", False, ["e_mlxvlm_apc"]),
     "mlxvlm_apc512": ("mlx-vlm", "mlx-vlm, prefix cache + step 512", False, ["e_mlxvlm_apc512_sess_r2"]),
@@ -60,14 +62,70 @@ def jsonl(p):
     return []
 
 
-def energy(power, a, b):
-    """CPU + GPU + DRAM energy (J) between wall times a and b. Each sample is the mean power over the second
-    before it, so overlap with [a, b] is pro-rated."""
+def rfile(res, kind, run):
+    """The file of one run: RESULTS_DIR/<kind>_<run>.jsonl, or RESULTS_DIR/DIR/<kind>_NAME.jsonl for a run named DIR/NAME."""
+    d, name = os.path.split(run)
+    return os.path.join(res, d, f"{kind}_{name}.jsonl")
+
+
+SOC = ("gpu_w", "cpu_w", "dram_w")   # the SoC counters (IOReport); the charts use these
+SYS = ("sys_w",)                     # whole machine (SMC PSTR); neither is wall power
+# PSTR lags the IOReport counters by 1-2 s: per run, the second-to-second changes in sys_w correlate best with the
+# SoC's 1 or 2 s earlier (bench/2026-12-06-mlxvlm-dspark/lag.py). Over a reply's decode window (fastink: median 2.2 s,
+# shortest 0.6 s) reading it without the lag moves energy across the window's edges, in a direction that depends on
+# the engine: fastink's SoC draws more inside its decode windows than in the 3 s before them, so it read low (6 of
+# 18 replies below its own SoC energy; 10.5-12% under lag-free over all tokens), mlx-vlm's draws more before them
+# and read 2-5% high, and llama.cpp's read 2.7% low (0.5% high with its drafter) (lag.py, "edges"). So the
+# whole-machine figure is given over all tokens only, two ways (the README uses lag-free):
+#   at lag     sys_w read SYS_LAGS-correlation-peak seconds later (sys_lag()), per run;
+#   lag-free   SoC energy plus the rest of the machine's power (sys_w minus SoC, at that lag) taken as constant: its
+#              median over the interior of the run's long agent windows (rest_of_machine()), times decode time.
+SYS_LAGS = (0, 1, 2, 3)
+REST_MIN_WINDOW, REST_EDGE = 8.0, 3.0   # windows of at least 8 s; samples at least 3 s inside both ends
+
+
+def sys_lag(power):
+    """The lag (s) at which the 1 s changes in sys_w (at sample i + lag) correlate best with the SoC's (at i)."""
+    soc = [sum(q.get(k) or 0.0 for k in SOC) for q in power]
+    sysw = [q.get("sys_w") or 0.0 for q in power]
+    ds = [b - a for a, b in zip(soc, soc[1:])]
+    dy = [b - a for a, b in zip(sysw, sysw[1:])]
+
+    def corr(lag):
+        x = ds[:len(dy) - lag]
+        y = dy[lag:lag + len(x)]
+        mx_, my = sum(x) / len(x), sum(y) / len(y)
+        num = sum((a - mx_) * (b - my) for a, b in zip(x, y))
+        den = (sum((a - mx_) ** 2 for a in x) * sum((b - my) ** 2 for b in y)) ** 0.5
+        return num / den if den else 0.0
+    return max(SYS_LAGS, key=corr)
+
+
+def rest_of_machine(power, windows, lag):
+    """Median of sys_w (read `lag` s later) minus SoC power, over samples at least REST_EDGE s inside decode windows
+    of at least REST_MIN_WINDOW s; and how many samples that is. (None, 0) if there are none."""
+    v = []
+    for a, b in windows:
+        if b - a < REST_MIN_WINDOW:
+            continue
+        for i, q in enumerate(power):
+            if a + REST_EDGE <= q["t"] <= b - REST_EDGE:
+                j = i + lag   # by sample index, as sys_lag() pairs them (a time lookup can skip one on short gaps)
+                if j < len(power) and power[j].get("sys_w") is not None:
+                    v.append(power[j]["sys_w"] - sum(q.get(k) or 0.0 for k in SOC))
+    return (statistics.median(v), len(v)) if v else (None, 0)
+
+
+def energy(power, a, b, keys=SOC, shift=0.0):
+    """Energy (J) between wall times a and b from the given counters (default CPU + GPU + DRAM). A SoC sample is
+    the mean power over the second before it (IOReport energy deltas); sys_w is one PSTR reading, held over the
+    same second. Overlap with [a, b] is pro-rated. shift (s) reads each sample as describing the time `shift`
+    seconds earlier (for the lagging whole-machine counter)."""
     e = 0.0
     for p, q in zip(power, power[1:]):
-        lo, hi = max(a, p["t"]), min(b, q["t"])
+        lo, hi = max(a, p["t"] - shift), min(b, q["t"] - shift)
         if hi > lo:
-            e += (hi - lo) * sum(q.get(k) or 0.0 for k in ("gpu_w", "cpu_w", "dram_w"))
+            e += (hi - lo) * sum(q.get(k) or 0.0 for k in keys)
     return e
 
 
@@ -99,9 +157,15 @@ def all_ids(r):
 def load_rows(res, runs, dropped=None):
     rows = []
     for run in runs:
-        power = jsonl(os.path.join(res, f"power_{run}.jsonl"))
-        mem = jsonl(os.path.join(res, f"mem_{run}.jsonl"))
-        rs = jsonl(os.path.join(res, f"cmp_{run}.jsonl"))
+        power = jsonl(rfile(res, "power", run))
+        mem = jsonl(rfile(res, "mem", run))
+        rs = jsonl(rfile(res, "cmp", run))
+        lag, rest = None, (None, 0)
+        if len(power) > 10 and all(q.get("sys_w") is not None for q in power):
+            lag = sys_lag(power)
+            rest = rest_of_machine(power, [(r["t_start"] + r["ttft"], r["t_start"] + r["ttft"] + r["decode_s"])
+                                           for r in rs if str(r.get("test", "")).startswith("agent")
+                                           and not r.get("err") and r.get("decode_s")], lag)
         first_err = next((k for k, r in enumerate(rs) if r.get("err")), None)
         if first_err is not None:
             if dropped is not None and len(rs) > first_err + 1:
@@ -110,6 +174,7 @@ def load_rows(res, runs, dropped=None):
         sess0 = {}   # session -> swap before its first turn; turns build on each other, so swap counts from there
         for r in rs:
             r["run"] = run
+            r["sys_lag_s"], (r["rest_w"], r["rest_n"]) = lag, rest
             if r.get("t_start"):
                 r["mem"] = memory_during(mem, r["t_start"], r["t_start"] + r.get("wall", 0))
                 if r["test"].startswith("session:") and mem:
@@ -122,6 +187,8 @@ def load_rows(res, runs, dropped=None):
             if power and not r.get("err") and r.get("t_start"):
                 s = r["t_start"] + r["ttft"]
                 r["decode_j"] = energy(power, s, s + r["decode_s"])
+                if lag is not None:   # sys_w in every sample and more than 10 of them (above)
+                    r["decode_j_sys"] = energy(power, s, s + r["decode_s"], SYS, lag)   # lag: see below
             rows.append(r)
     return rows
 
@@ -147,7 +214,7 @@ def bad(r):
 
 
 def run_memory(res, run):
-    mem = jsonl(os.path.join(res, f"mem_{run}.jsonl"))
+    mem = jsonl(rfile(res, "mem", run))
     if not mem:
         return None
     return {"peak_wired_gb": round(max(m["wired_gb"] for m in mem), 2), "start_wired_gb": round(mem[0]["wired_gb"], 2),
@@ -188,6 +255,17 @@ def summarise(res):
                 s["agent"]["decode_j_per_token"] = spread([r["decode_j"] / (r["completion_tokens"] - 1) for r in ag])
                 s["agent"]["decode_j_per_token_overall"] = sum(r["decode_j"] for r in ag) / n
                 s["agent"]["decode_watts"] = sum(r["decode_j"] for r in ag) / t
+            if all("decode_j_sys" in r for r in ag):   # whole machine, next to the SoC figures (METHOD.md); see SYS_LAGS
+                s["agent"]["sys_lag_s"] = {run: next(r["sys_lag_s"] for r in ag if r["run"] == run)
+                                           for run in dict.fromkeys(r["run"] for r in ag)}
+                s["agent"]["decode_j_per_token_sys_overall_at_lag"] = sum(r["decode_j_sys"] for r in ag) / n
+                s["agent"]["decode_watts_sys_at_lag"] = sum(r["decode_j_sys"] for r in ag) / t
+                if all(r["rest_w"] is not None for r in ag):
+                    s["agent"]["rest_of_machine_w"] = {run: [round(r["rest_w"], 2), r["rest_n"]] for run, r in
+                                                       {r["run"]: r for r in ag}.items()}
+                    lf = sum(r["decode_j"] + r["rest_w"] * r["decode_s"] for r in ag)
+                    s["agent"]["decode_j_per_token_sys_overall_lagfree"] = lf / n
+                    s["agent"]["decode_watts_sys_lagfree"] = lf / t
         # by prompt length: N from the test name; 3 prompts (salts) per N
         ctx, failed = {}, {}
         for r in rows:
@@ -348,8 +426,9 @@ def kfmt(x):
     return f"{x / 1000:.0f}k" if x >= 1000 else f"{x:.0f}"
 
 
-def bars(th, rows, title, subtitle, unit, desc, note=""):
-    """Horizontal bars, one per row = (label, engine, median, lo, hi). Whisker from lo to hi; value at the tip."""
+def bars(th, rows, title, subtitle, unit, desc, note="", vfmt=None, show_legend=True):
+    """Horizontal bars, one per row = (label, engine, median, lo, hi). Whisker from lo to hi; value at the tip.
+    vfmt: value -> its label at the tip (default: fmt, then the unit); show_legend=False for one engine."""
     w, label_w, left, right = 760, 210, 24, 100
     top = 64 + 17 * len(subtitle) + 18
     row_h, bar_h = 40, 20
@@ -357,7 +436,11 @@ def bars(th, rows, title, subtitle, unit, desc, note=""):
     ticks = nice_ticks(max(r[4] for r in rows))
     vmax = ticks[-1]
     X = lambda v: x0 + plot_w * v / vmax
-    lg, ly = legend(24, top, th, [(e, e, None) for e in ENGINES if any(r[1] == e for r in rows)])
+    vfmt = vfmt or (lambda v: f"{fmt(v, [r[2] for r in rows])} {unit}")
+    if show_legend:
+        lg, ly = legend(24, top, th, [(e, e, None) for e in ENGINES if any(r[1] == e for r in rows)])
+    else:
+        lg, ly = "", top - 18
     y0 = ly + 22
     h = y0 + row_h * len(rows) + 46 + 17 * len(note)
     body = lg
@@ -374,7 +457,7 @@ def bars(th, rows, title, subtitle, unit, desc, note=""):
             body += (f'<path d="M{X(lo):.1f},{yc} H{X(hi):.1f} M{X(lo):.1f},{yc - 5} v10 M{X(hi):.1f},{yc - 5} v10" '
                      f'stroke="{th["ink2"]}" stroke-width="1.5" fill="none"/>')
         body += text(x0 - 12, yc + 4.5, label, 13, th["ink"], "end", weight=600 if label == "fastink" else 400)
-        body += text(max(X(v), X(hi)) + 8, yc + 4.5, f"{fmt(v, [r[2] for r in rows])} {unit}", 12.5,
+        body += text(max(X(v), X(hi)) + 8, yc + 4.5, vfmt(v), 12.5,
                      th["ink"] if label == "fastink" else th["ink2"], weight=600 if label == "fastink" else 400, extra=NUM) + "\n"
     body += text(x0 + plot_w / 2, y0 + row_h * len(rows) + 36, unit, 11.5, th["muted"], "middle")
     for i, line in enumerate(note):

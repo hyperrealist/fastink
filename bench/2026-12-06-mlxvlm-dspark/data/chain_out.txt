@@ -1,0 +1,118 @@
+13:46:41 run vlm_ds_1
+13:46:41 vlm_ds_1: start (vlm_ds; memory free 90%, disk 105 GB; swap 390.81M)
+13:46:41 vlm_ds_1: env HF_HUB_OFFLINE=1 <repo>/.venv/bin/python -m mlx_vlm.server --model models/mlx4 --host 127.0.0.1 --port 8096 --draft-model models/dspark-vlm --draft-kind dflash --draft-block-size 4
+13:46:50 vlm_ds_1: ready after 8 s
+vlm_ds_1: warm-up ok
+vlm_ds_1       agent edit_tool seed=1 medium      prompt   2502 cached 0 ttft    7.89s (  317 tok/s) out 657 retok {'content': 0, 'reasoning': 566, 'tools': 70} decode  36.0 tok/s tool_calls
+vlm_ds_1       agent rewrite_file seed=1 medium   prompt   1617 cached 0 ttft    4.92s (  329 tok/s) out 275 retok {'content': 0, 'reasoning': 164, 'tools': 90} decode  35.0 tok/s tool_calls
+vlm_ds_1       agent code_write seed=1 medium     prompt    664 cached 0 ttft    2.16s (  307 tok/s) out 93 retok {'content': 0, 'reasoning': 8, 'tools': 64} decode  41.8 tok/s tool_calls
+vlm_ds_1       agent explain seed=1 medium        prompt   3203 cached 0 ttft   11.01s (  291 tok/s) out 220 retok {'content': 0, 'reasoning': 51, 'tools': 148} decode  38.5 tok/s tool_calls
+vlm_ds_1       agent bash_tool seed=1 medium      prompt    649 cached 0 ttft    2.39s (  272 tok/s) out 98 retok {'content': 0, 'reasoning': 51, 'tools': 26} decode  38.4 tok/s tool_calls
+vlm_ds_1       agent prose seed=1 medium          prompt    632 cached 0 ttft    2.13s (  296 tok/s) out 1024 retok {'content': 0, 'reasoning': 1022, 'tools': 0} decode  20.0 tok/s length
+vlm_ds_1       agent edit_tool seed=2 medium      prompt   2502 cached 0 ttft    8.66s (  289 tok/s) out 1024 retok {'content': 0, 'reasoning': 605, 'tools': 401} decode  36.2 tok/s length
+vlm_ds_1       agent rewrite_file seed=2 medium   prompt   1617 cached 0 ttft    5.21s (  310 tok/s) out 149 retok {'content': 0, 'reasoning': 46, 'tools': 82} decode  35.0 tok/s tool_calls
+vlm_ds_1       agent code_write seed=2 medium     prompt    664 cached 0 ttft    2.18s (  305 tok/s) out 117 retok {'content': 0, 'reasoning': 65, 'tools': 31} decode  37.8 tok/s tool_calls
+vlm_ds_1       agent explain seed=2 medium        prompt   3203 cached 0 ttft   11.02s (  291 tok/s) out 159 retok {'content': 0, 'reasoning': 81, 'tools': 57} decode  36.8 tok/s tool_calls
+vlm_ds_1       agent bash_tool seed=2 medium      prompt    649 cached 0 ttft    2.11s (  308 tok/s) out 103 retok {'content': 0, 'reasoning': 56, 'tools': 26} decode  40.8 tok/s tool_calls
+vlm_ds_1       agent prose seed=2 medium          prompt    632 cached 0 ttft    2.36s (  268 tok/s) out 179 retok {'content': 0, 'reasoning': 114, 'tools': 44} decode  34.9 tok/s tool_calls
+vlm_ds_1       agent edit_tool seed=3 medium      prompt   2502 cached 0 ttft    8.06s (  311 tok/s) out 110 retok {'content': 0, 'reasoning': 55, 'tools': 34} decode  38.1 tok/s tool_calls
+vlm_ds_1       agent rewrite_file seed=3 medium   prompt   1617 cached 0 ttft    5.16s (  313 tok/s) out 447 retok {'content': 0, 'reasoning': 382, 'tools': 44} decode  33.9 tok/s tool_calls
+vlm_ds_1       agent code_write seed=3 medium     prompt    664 cached 0 ttft    2.46s (  270 tok/s) out 1024 retok {'content': 0, 'reasoning': 1024, 'tools': 0} decode  27.5 tok/s length
+vlm_ds_1       agent explain seed=3 medium        prompt   3203 cached 0 ttft   10.18s (  315 tok/s) out 244 retok {'content': 0, 'reasoning': 100, 'tools': 123} decode  39.2 tok/s tool_calls
+vlm_ds_1       agent bash_tool seed=3 medium      prompt    649 cached 0 ttft    2.40s (  270 tok/s) out 100 retok {'content': 0, 'reasoning': 45, 'tools': 34} decode  36.2 tok/s tool_calls
+vlm_ds_1       agent prose seed=3 medium          prompt    632 cached 0 ttft    2.39s (  264 tok/s) out 1024 retok {'content': 617, 'reasoning': 402, 'tools': 0} decode  19.4 tok/s length
+13:53:12 vlm_ds_1: done
+13:53:13 vlm_ds_1: stopped, no process left
+Pages wired down:                              97054.
+total = 2048.00M  used = 374.81M  free = 1673.19M  (encrypted)
+vlm_ds_1 memory: peak wired 24.4 GB (start 1.7), peak engine RSS 10.1 GB, min avail 2.7 GB, swap 0.38 -> max 0.38 GB
+13:53:23 run vlm_ds_1 exit 0
+13:54:23 run fink_1
+13:54:23 fink_1: start (fink; memory free 89%, disk 105 GB; swap 374.81M)
+13:54:23 fink_1: zsh -c cd <worktree> && export PYTHONPATH=. && exec .venv/bin/python -m fastink.server --model models/mlx4 --port 8093 --cache-dir <repo>/bench/tmp/mlxds/cache_fink_1 --disk-cache-gb 1
+13:54:33 fink_1: ready after 9 s
+fink_1: warm-up ok
+fink_1         agent edit_tool seed=1 medium      prompt   2502 cached 0 ttft    4.66s (  537 tok/s) out 679 retok {'content': 0, 'reasoning': 597, 'tools': 61} decode  96.1 tok/s tool_calls
+fink_1         agent rewrite_file seed=1 medium   prompt   1617 cached 592 ttft    2.02s (  802 tok/s) out 107 retok {'content': 0, 'reasoning': 42, 'tools': 44} decode 130.6 tok/s tool_calls
+fink_1         agent code_write seed=1 medium     prompt    664 cached 592 ttft    0.42s ( 1597 tok/s) out 118 retok {'content': 0, 'reasoning': 65, 'tools': 32} decode 131.4 tok/s tool_calls
+fink_1         agent explain seed=1 medium        prompt   3203 cached 604 ttft    4.84s (  662 tok/s) out 92 retok {'content': 0, 'reasoning': 18, 'tools': 53} decode  94.9 tok/s tool_calls
+fink_1         agent bash_tool seed=1 medium      prompt    649 cached 592 ttft    0.35s ( 1840 tok/s) out 94 retok {'content': 0, 'reasoning': 47, 'tools': 26} decode 152.9 tok/s tool_calls
+fink_1         agent prose seed=1 medium          prompt    632 cached 604 ttft    0.27s ( 2316 tok/s) out 304 retok {'content': 0, 'reasoning': 253, 'tools': 30} decode  88.0 tok/s tool_calls
+fink_1         agent edit_tool seed=2 medium      prompt   2502 cached 604 ttft    3.58s (  699 tok/s) out 826 retok {'content': 0, 'reasoning': 771, 'tools': 34} decode 102.8 tok/s tool_calls
+fink_1         agent rewrite_file seed=2 medium   prompt   1617 cached 592 ttft    2.03s (  796 tok/s) out 145 retok {'content': 0, 'reasoning': 73, 'tools': 51} decode 112.8 tok/s tool_calls
+fink_1         agent code_write seed=2 medium     prompt    664 cached 592 ttft    0.38s ( 1749 tok/s) out 117 retok {'content': 0, 'reasoning': 66, 'tools': 30} decode 138.3 tok/s tool_calls
+fink_1         agent explain seed=2 medium        prompt   3203 cached 604 ttft    4.80s (  667 tok/s) out 227 retok {'content': 0, 'reasoning': 48, 'tools': 158} decode 117.0 tok/s tool_calls
+fink_1         agent bash_tool seed=2 medium      prompt    649 cached 592 ttft    0.38s ( 1700 tok/s) out 512 retok {'content': 0, 'reasoning': 227, 'tools': 264} decode  98.8 tok/s tool_calls
+fink_1         agent prose seed=2 medium          prompt    632 cached 604 ttft    0.30s ( 2110 tok/s) out 174 retok {'content': 0, 'reasoning': 123, 'tools': 30} decode  92.1 tok/s tool_calls
+fink_1         agent edit_tool seed=3 medium      prompt   2502 cached 604 ttft    3.54s (  707 tok/s) out 921 retok {'content': 0, 'reasoning': 826, 'tools': 74} decode  89.7 tok/s tool_calls
+fink_1         agent rewrite_file seed=3 medium   prompt   1617 cached 592 ttft    2.05s (  790 tok/s) out 1024 retok {'content': 153, 'reasoning': 866, 'tools': 0} decode  84.7 tok/s length
+fink_1         agent code_write seed=3 medium     prompt    664 cached 592 ttft    0.42s ( 1586 tok/s) out 1024 retok {'content': 0, 'reasoning': 1022, 'tools': 0} decode  89.3 tok/s length
+fink_1         agent explain seed=3 medium        prompt   3203 cached 604 ttft    4.80s (  667 tok/s) out 254 retok {'content': 0, 'reasoning': 12, 'tools': 204} decode 101.2 tok/s tool_calls
+fink_1         agent bash_tool seed=3 medium      prompt    649 cached 592 ttft    0.38s ( 1712 tok/s) out 100 retok {'content': 0, 'reasoning': 45, 'tools': 34} decode 143.2 tok/s tool_calls
+fink_1         agent prose seed=3 medium          prompt    632 cached 604 ttft    0.29s ( 2187 tok/s) out 237 retok {'content': 0, 'reasoning': 182, 'tools': 34} decode  91.1 tok/s tool_calls
+13:57:00 fink_1: done
+13:57:01 fink_1: stopped, no process left
+Pages wired down:                              95682.
+total = 2048.00M  used = 374.81M  free = 1673.19M  (encrypted)
+fink_1 memory: peak wired 22.5 GB (start 1.5), peak engine RSS 14.0 GB, min avail 3.6 GB, swap 0.37 -> max 0.37 GB
+13:57:10 run fink_1 exit 0
+13:58:10 run vlm_1
+13:58:10 vlm_1: start (vlm; memory free 89%, disk 105 GB; swap 374.81M)
+13:58:10 vlm_1: env HF_HUB_OFFLINE=1 <repo>/.venv/bin/python -m mlx_vlm.server --model models/mlx4 --host 127.0.0.1 --port 8096
+13:58:18 vlm_1: ready after 7 s
+vlm_1: warm-up ok
+vlm_1          agent edit_tool seed=1 medium      prompt   2502 cached 0 ttft    7.60s (  329 tok/s) out 782 retok {'content': 0, 'reasoning': 727, 'tools': 34} decode  22.1 tok/s tool_calls
+vlm_1          agent rewrite_file seed=1 medium   prompt   1617 cached 0 ttft    5.00s (  323 tok/s) out 275 retok {'content': 0, 'reasoning': 164, 'tools': 90} decode  22.4 tok/s tool_calls
+vlm_1          agent code_write seed=1 medium     prompt    664 cached 0 ttft    2.11s (  315 tok/s) out 93 retok {'content': 0, 'reasoning': 8, 'tools': 64} decode  23.8 tok/s tool_calls
+vlm_1          agent explain seed=1 medium        prompt   3203 cached 0 ttft   10.07s (  318 tok/s) out 203 retok {'content': 0, 'reasoning': 51, 'tools': 131} decode  22.4 tok/s tool_calls
+vlm_1          agent bash_tool seed=1 medium      prompt    649 cached 0 ttft    2.37s (  273 tok/s) out 98 retok {'content': 0, 'reasoning': 51, 'tools': 26} decode  23.8 tok/s tool_calls
+vlm_1          agent prose seed=1 medium          prompt    632 cached 0 ttft    2.34s (  270 tok/s) out 1024 retok {'content': 0, 'reasoning': 1022, 'tools': 0} decode  22.2 tok/s length
+vlm_1          agent edit_tool seed=2 medium      prompt   2502 cached 0 ttft    7.94s (  315 tok/s) out 1024 retok {'content': 0, 'reasoning': 605, 'tools': 401} decode  21.9 tok/s length
+vlm_1          agent rewrite_file seed=2 medium   prompt   1617 cached 0 ttft    6.56s (  246 tok/s) out 117 retok {'content': 0, 'reasoning': 52, 'tools': 44} decode  22.9 tok/s tool_calls
+vlm_1          agent code_write seed=2 medium     prompt    664 cached 0 ttft    2.46s (  270 tok/s) out 117 retok {'content': 0, 'reasoning': 65, 'tools': 31} decode  23.5 tok/s tool_calls
+vlm_1          agent explain seed=2 medium        prompt   3203 cached 0 ttft   10.42s (  307 tok/s) out 309 retok {'content': 0, 'reasoning': 89, 'tools': 182} decode  21.8 tok/s tool_calls
+vlm_1          agent bash_tool seed=2 medium      prompt    649 cached 0 ttft    2.28s (  285 tok/s) out 103 retok {'content': 0, 'reasoning': 56, 'tools': 26} decode  23.6 tok/s tool_calls
+vlm_1          agent prose seed=2 medium          prompt    632 cached 0 ttft    2.32s (  272 tok/s) out 179 retok {'content': 0, 'reasoning': 114, 'tools': 44} decode  23.0 tok/s tool_calls
+vlm_1          agent edit_tool seed=3 medium      prompt   2502 cached 0 ttft   10.01s (  250 tok/s) out 767 retok {'content': 0, 'reasoning': 701, 'tools': 45} decode  22.0 tok/s tool_calls
+vlm_1          agent rewrite_file seed=3 medium   prompt   1617 cached 0 ttft    6.41s (  252 tok/s) out 745 retok {'content': 0, 'reasoning': 619, 'tools': 88} decode  22.1 tok/s tool_calls
+vlm_1          agent code_write seed=3 medium     prompt    664 cached 0 ttft    2.34s (  283 tok/s) out 1024 retok {'content': 0, 'reasoning': 1028, 'tools': 0} decode  22.2 tok/s length
+vlm_1          agent explain seed=3 medium        prompt   3203 cached 0 ttft   11.61s (  276 tok/s) out 145 retok {'content': 0, 'reasoning': 79, 'tools': 45} decode  22.6 tok/s tool_calls
+vlm_1          agent bash_tool seed=3 medium      prompt    649 cached 0 ttft    2.42s (  268 tok/s) out 100 retok {'content': 0, 'reasoning': 45, 'tools': 34} decode  23.8 tok/s tool_calls
+vlm_1          agent prose seed=3 medium          prompt    632 cached 0 ttft    2.33s (  271 tok/s) out 204 retok {'content': 0, 'reasoning': 142, 'tools': 41} decode  23.1 tok/s tool_calls
+14:06:03 vlm_1: done
+14:06:04 vlm_1: stopped, no process left
+Pages wired down:                              92765.
+total = 2048.00M  used = 374.81M  free = 1673.19M  (encrypted)
+vlm_1 memory: peak wired 24.9 GB (start 1.5), peak engine RSS 11.5 GB, min avail 2.5 GB, swap 0.37 -> max 0.37 GB
+14:06:14 run vlm_1 exit 0
+14:07:14 run vlm_ds_2
+14:07:14 vlm_ds_2: start (vlm_ds; memory free 89%, disk 105 GB; swap 374.81M)
+14:07:14 vlm_ds_2: env HF_HUB_OFFLINE=1 <repo>/.venv/bin/python -m mlx_vlm.server --model models/mlx4 --host 127.0.0.1 --port 8096 --draft-model models/dspark-vlm --draft-kind dflash --draft-block-size 4
+14:07:23 vlm_ds_2: ready after 8 s
+vlm_ds_2: warm-up ok
+vlm_ds_2       agent edit_tool seed=1 medium      prompt   2502 cached 0 ttft    7.62s (  329 tok/s) out 657 retok {'content': 0, 'reasoning': 566, 'tools': 70} decode  36.4 tok/s tool_calls
+vlm_ds_2       agent rewrite_file seed=1 medium   prompt   1617 cached 0 ttft    4.87s (  332 tok/s) out 275 retok {'content': 0, 'reasoning': 164, 'tools': 90} decode  35.1 tok/s tool_calls
+vlm_ds_2       agent code_write seed=1 medium     prompt    664 cached 0 ttft    2.38s (  280 tok/s) out 93 retok {'content': 0, 'reasoning': 8, 'tools': 64} decode  42.0 tok/s tool_calls
+vlm_ds_2       agent explain seed=1 medium        prompt   3203 cached 0 ttft   10.21s (  314 tok/s) out 220 retok {'content': 0, 'reasoning': 51, 'tools': 148} decode  38.6 tok/s tool_calls
+vlm_ds_2       agent bash_tool seed=1 medium      prompt    649 cached 0 ttft    2.41s (  269 tok/s) out 98 retok {'content': 0, 'reasoning': 51, 'tools': 26} decode  38.5 tok/s tool_calls
+vlm_ds_2       agent prose seed=1 medium          prompt    632 cached 0 ttft    2.19s (  289 tok/s) out 1024 retok {'content': 0, 'reasoning': 1022, 'tools': 0} decode  20.0 tok/s length
+vlm_ds_2       agent edit_tool seed=2 medium      prompt   2502 cached 0 ttft    8.17s (  306 tok/s) out 1024 retok {'content': 0, 'reasoning': 605, 'tools': 401} decode  36.3 tok/s length
+vlm_ds_2       agent rewrite_file seed=2 medium   prompt   1617 cached 0 ttft    5.33s (  304 tok/s) out 149 retok {'content': 0, 'reasoning': 46, 'tools': 82} decode  34.6 tok/s tool_calls
+vlm_ds_2       agent code_write seed=2 medium     prompt    664 cached 0 ttft    2.33s (  285 tok/s) out 117 retok {'content': 0, 'reasoning': 65, 'tools': 31} decode  37.9 tok/s tool_calls
+vlm_ds_2       agent explain seed=2 medium        prompt   3203 cached 0 ttft   10.76s (  298 tok/s) out 159 retok {'content': 0, 'reasoning': 81, 'tools': 57} decode  36.7 tok/s tool_calls
+vlm_ds_2       agent bash_tool seed=2 medium      prompt    649 cached 0 ttft    2.25s (  289 tok/s) out 103 retok {'content': 0, 'reasoning': 56, 'tools': 26} decode  40.5 tok/s tool_calls
+vlm_ds_2       agent prose seed=2 medium          prompt    632 cached 0 ttft    2.05s (  309 tok/s) out 179 retok {'content': 0, 'reasoning': 114, 'tools': 44} decode  34.9 tok/s tool_calls
+vlm_ds_2       agent edit_tool seed=3 medium      prompt   2502 cached 0 ttft    8.03s (  311 tok/s) out 110 retok {'content': 0, 'reasoning': 55, 'tools': 34} decode  38.1 tok/s tool_calls
+vlm_ds_2       agent rewrite_file seed=3 medium   prompt   1617 cached 0 ttft    5.55s (  291 tok/s) out 447 retok {'content': 0, 'reasoning': 382, 'tools': 44} decode  33.3 tok/s tool_calls
+vlm_ds_2       agent code_write seed=3 medium     prompt    664 cached 0 ttft    2.45s (  271 tok/s) out 1024 retok {'content': 0, 'reasoning': 1024, 'tools': 0} decode  27.5 tok/s length
+vlm_ds_2       agent explain seed=3 medium        prompt   3203 cached 0 ttft   11.15s (  287 tok/s) out 244 retok {'content': 0, 'reasoning': 100, 'tools': 123} decode  39.1 tok/s tool_calls
+vlm_ds_2       agent bash_tool seed=3 medium      prompt    649 cached 0 ttft    2.32s (  279 tok/s) out 100 retok {'content': 0, 'reasoning': 45, 'tools': 34} decode  36.2 tok/s tool_calls
+vlm_ds_2       agent prose seed=3 medium          prompt    632 cached 0 ttft    2.39s (  265 tok/s) out 1024 retok {'content': 617, 'reasoning': 402, 'tools': 0} decode  19.3 tok/s length
+14:13:45 vlm_ds_2: done
+44431 pgrep -f mlx_vlm.server --model models/mlx4
+14:13:46 vlm_ds_2: STILL RUNNING
+Pages wired down:                              91837.
+total = 2048.00M  used = 374.81M  free = 1673.19M  (encrypted)
+vlm_ds_2 memory: peak wired 24.2 GB (start 1.4), peak engine RSS 11.8 GB, min avail 2.8 GB, swap 0.37 -> max 0.37 GB
+14:13:58 run vlm_ds_2 exit 0
+14:14:58 chain end

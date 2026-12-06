@@ -1,0 +1,38 @@
+INFO:     Started server process [37151]
+INFO:     Waiting for application startup.
+2026-12-06 13:44:28,596 - INFO - Pre-loading language model: models/mlx4
+INFO:     Application startup complete.
+2026-12-06 13:44:28,597 - INFO - Loading model: models/mlx4
+INFO:     Uvicorn running on http://127.0.0.1:8096 (Press CTRL+C to quit)
+INFO:     127.0.0.1:53517 - "POST /v1/chat/completions HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:53518 - "POST /v1/chat/completions HTTP/1.1" 503 Service Unavailable
+2026-12-06 13:44:34,264 - INFO - Model and processor loaded successfully.
+2026-12-06 13:44:34,264 - INFO - Loading speculative drafter (dflash): models/dspark-vlm
+2026-12-06 13:44:34,468 - INFO - Drafter ready; speculative decoding enabled.
+2026-12-06 13:44:35,566 - INFO - Language model ready.
+2026-12-06 13:44:35,603 - INFO - Request started: endpoint=/chat/completions model=models/mlx4 stream=False in_flight=1
+2026-12-06 13:44:35,603 - INFO - Generation queued: request=6a27d9610 prompt_tokens=16 max_tokens=2 images=0 audio=0 videos=0
+2026-12-06 13:44:35,609 - INFO - Prefill started: request=6a27d9610 backend=continuous_batching prompt_tokens=16 images=0 audio=0 videos=0
+2026-12-06 13:44:36,073 - INFO - Prefill progress: request=6a27d9610 tokens=15/16 (93.8%)
+2026-12-06 13:44:36,311 - INFO - Prefill completed: request=6a27d9610 prompt_tokens=16 cached_tokens=0 elapsed=0.698s rate=22.9 tok/s
+2026-12-06 13:44:36,311 - INFO - Decode started: request=6a27d9610 time_to_first_token=0.709s
+2026-12-06 13:44:37,425 - INFO - Decode completed: request=6a27d9610 generated_tokens=2 elapsed=1.114s rate=0.9 tok/s finish_reason=length
+2026-12-06 13:44:37,452 - INFO - Request completed: endpoint=/chat/completions model=models/mlx4 stream=False backend=continuous_batching prompt_tokens=16 generated_tokens=2 elapsed=1.881s prefill=22.9 tok/s decode=1.8 tok/s finish_reason=length in_flight=0
+INFO:     127.0.0.1:53519 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+2026-12-06 13:44:38,968 - INFO - Request started: endpoint=/chat/completions model=models/mlx4 stream=True in_flight=1
+INFO:     127.0.0.1:53520 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+2026-12-06 13:44:38,969 - INFO - Generation queued: request=1144129c0 prompt_tokens=19 max_tokens=16 images=0 audio=0 videos=0
+2026-12-06 13:44:38,975 - INFO - Prefill started: request=1144129c0 backend=continuous_batching prompt_tokens=19 images=0 audio=0 videos=0
+2026-12-06 13:44:39,258 - INFO - Prefill progress: request=1144129c0 tokens=18/19 (94.7%)
+2026-12-06 13:44:39,324 - INFO - Prefill completed: request=1144129c0 prompt_tokens=19 cached_tokens=0 elapsed=0.345s rate=55.1 tok/s
+2026-12-06 13:44:39,324 - INFO - Decode started: request=1144129c0 time_to_first_token=0.356s
+2026-12-06 13:44:39,646 - INFO - Decode progress: request=1144129c0 generated_tokens=10 elapsed=0.322s rate=26548.4 tok/s
+2026-12-06 13:44:39,732 - INFO - Decode completed: request=1144129c0 generated_tokens=16 elapsed=0.408s rate=36.8 tok/s finish_reason=length
+2026-12-06 13:44:39,734 - INFO - Request completed: endpoint=/chat/completions model=models/mlx4 stream=True backend=continuous_batching prompt_tokens=19 generated_tokens=16 elapsed=0.768s prefill=55.1 tok/s decode=39.2 tok/s finish_reason=length in_flight=0
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+2026-12-06 13:44:39,926 - INFO - Unloading text_generation model: models/mlx4 (adapter=None)
+2026-12-06 13:44:39,926 - INFO - Stopping response generator.
+2026-12-06 13:44:40,070 - INFO - Model caches cleared.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [37151]
