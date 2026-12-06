@@ -1,0 +1,2 @@
+{"err": "\"[METAL] Command buffer execution failed: Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory).\"", "wall": 385.7195809590048, "label": "mlxvlm_ps512", "test": "long:96000:190", "t": 1796506390.9362419}
+{"err": "\"[METAL] Command buffer execution failed: Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory).\"", "wall": 367.27737479200005, "label": "mlxvlm_ps512", "test": "long:128000:200", "t": 1796506760.278581}

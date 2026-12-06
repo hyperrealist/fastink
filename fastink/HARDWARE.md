@@ -695,6 +695,19 @@ greedy):
 
 Before the 2026-12-02 decode kernel work: ~58 tok/s at short context, ~47–49 at 32k, ~39 at 96k.
 
+Re-measured 2026-12-05. Setup: commit df48551 on a test server, `/v1/messages`, drafter on, greedy,
+256-token text reply, no prefix reused. Prefill is time to first token.
+
+| Prompt | Prefill | Decode |
+|---|---|---|
+| 0.5k | 466–521 tok/s | 88–93 tok/s |
+| 3.5k | 561 tok/s | 76–79 tok/s |
+| 23k | 479 tok/s (48 s) | 65 tok/s |
+| 61k | 438 tok/s (139 s) | 52 tok/s |
+
+A follow-up turn on the same conversation reused the whole prefix. Its first token came 0.3–1.0 s after
+the request, even at 61k.
+
 **200k with speculative decoding** (2026-12-03, commit 1261e19, test server, one 199,966-token user
 message from the same corpus, 512 tokens):
 
@@ -1554,6 +1567,67 @@ Code's main requests always set thinking, so only the classifier fallback hit it
 ~1k tokens before a one-word answer (~28 s here). The default is now `none`, as on the Anthropic API.
 
 On a much faster machine, the effort cap is the one to reconsider.
+
+## Stock engines on this Mac: llama.cpp and mlx-vlm (2026-12-05)
+
+The README's Speed section compares fastink with stock llama.cpp (build 12825, Unsloth's UD-Q4_K_M GGUF)
+and stock mlx-vlm 0.8.1 (the same MLX checkpoint as fastink). The measurement method is listed there, and
+the data is in `bench/2026-12-05-engines/`. This section keeps what the runs taught about this Mac.
+
+**Memory is what ends the other engines' lines, not speed.** Peak wired memory was 25–26 GB for every
+engine. fastink kept 2.8 GB or more available up to 200k and never grew swap. The others ran out of
+headroom in different ways:
+- **llama-server's RAM prompt cache** (`--cache-ram`, default 8192 MB) holds past prompts as host memory
+  next to the 16.6 GB model and the KV cache that `-c` reserves at start. On 32 GB it swapped once a few
+  long conversations were cached: at 24k after a run of shorter prompts, and at the second 48k prompt on
+  a fresh server (watchdog stops at swap +3.4 and +3.0 GB). `--cache-ram 0` fixes this, and prefill,
+  next-turn and decode speeds are the same with it. The server still reuses the conversation in its slot.
+- **llama.cpp in a replayed session** (with `--cache-ram 0`, `-c 65536`) grew swap by 2 GB over turns
+  8–15, 30k–55k. Available memory fell to 1.1 GB and compressed memory rose from 0.5 to 3.3 GB, while
+  the engine's resident size and wired memory stayed flat. Single 60k prompts in the same run grew no
+  swap, and memory came back once the session ended. The cause wasn't found. The charts count swap from
+  a session's first turn, so this run stops at turn 12 (44k). With an 8-bit KV cache the same session
+  finished at 55k without growing swap, and that run is the session chart's llama.cpp line (below).
+- **llama.cpp at 96k** (`--cache-ram 0`, `-c 98304`) ran all three prompts, at the edge:
+  - Reserving the 96k KV cache at start pushed 0.9 GB into swap before any request.
+  - Each prompt then grew swap by 0.2–0.6 GB, and available memory fell to 1.1 GB, just above the
+    watchdog's 1 GB.
+  - Prefill was 59 tok/s (27 minutes per prompt) and decode 13 tok/s. fastink did the same prompts in
+    4 minutes at 54 tok/s.
+- **mlx-vlm's prefill step** (`--prefill-step-size`, default 2048) runs out of GPU memory (Metal
+  "Insufficient Memory") between 10k and 12k tokens. After that the server answers every request with a
+  500 until it is restarted. With step 512 it reached 60k (229 tok/s) and ran out at 96k.
+- **mlx-vlm's prefix cache** (`APC_ENABLED=1`) on its own ran out of GPU memory at 16k. With step 512, it
+  refused a session turn at 39k as over its prefill memory budget.
+
+**A full disk turns swapping into kills.** The data volume had about 20 GB free. mlx-vlm's prefix cache
+spills to disk (`APC_DISK_PATH`, default limit 20 GB) and wrote 15 GB. Then swap could not grow,
+memorystatus killed llama-server twice ("killing largest compressed process"), and the watchdog and the
+power telemetry died on ENOSPC. That first looked like a llama.cpp memory problem. Those runs were
+discarded and re-run. From then on, `APC_DISK_MAX_GB=8` was set, the cache directory was deleted after
+each run, and the watchdog also stopped a run if free disk fell under 4 GB. Before any memory-heavy run,
+check `df -g /System/Volumes/Data`.
+
+**llama.cpp settings that matter on M1 Max:**
+- **Flash attention:** `llama-bench` with it off prefills 10–20% faster (207 against 188 tok/s at 2k;
+  166 against 137 at 8k deep) but decodes more slowly at depth (20.6 against 22.4 tok/s at 8k). The
+  server runs used `-fa on`.
+- **DSpark drafter** (`--spec-type draft-dspark`, `--spec-draft-n-max 3`): 55% of drafts accepted,
+  2.7 tokens per round (median), yet agent decode fell from 22.9 to 16.4 tok/s. So a draft-and-verify
+  round costs about 3.7 plain steps here. fastink's verify pass ("Speculative decoding: the verify pass",
+  above) is what makes speculation pay on this GPU.
+- **`-c` reserves the whole KV cache at start**, so it was sized per run: 32768, 65536 or 98304.
+- **8-bit KV cache** (`-ctk q8_0 -ctv q8_0`, with `--cache-ram 0 -c 65536`), as fastink's k8v8 cache:
+  - Prefill was the same as with the default 16-bit cache: 125, 105 and 94 tok/s at 32k, 48k and 60k.
+  - Decode was 7–8% slower: 17.1 against 18.6 tok/s at 60k.
+  - Wired memory peaked at 25.0 GB against 26.1, and available memory stayed at 1.8 GB or more,
+    against 1.1.
+  - The replayed session ran all 15 turns to 55k without growing swap, where the 16-bit cache had
+    grown it by 2 GB.
+  - On 32 GB it is the better llama.cpp setting for long agent sessions.
+
+**mlx-vlm without a prefix cache** re-prefills the whole conversation each turn: 13.5 s for a follow-up at
+4k, against 1.6 s with `APC_ENABLED=1` and 0.5 s for fastink.
 
 ## Moving to a new Mac: checklist
 

@@ -1,0 +1,13 @@
+== long:1000:100 14:15:43
+Prompt: 986 tokens, 343.339 tokens-per-sec
+Generation: 256 tokens, 22.473 tokens-per-sec
+Peak memory: 20.201 GB
+== long:8000:130 14:16:15
+Prompt: 7986 tokens, 311.567 tokens-per-sec
+Generation: 256 tokens, 21.753 tokens-per-sec
+Peak memory: 25.426 GB
+== long:1000:101 14:17:11
+Prompt: 986 tokens, 343.536 tokens-per-sec
+Generation: 256 tokens, 22.455 tokens-per-sec
+Peak memory: 20.237 GB
+mlxvlm_cli: done 14:17:37

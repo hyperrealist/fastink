@@ -1,0 +1,15 @@
+| model                          |       size |     params | backend    | threads |  fa |            test |                  t/s |
+| ------------------------------ | ---------: | ---------: | ---------- | ------: | --: | --------------: | -------------------: |
+| inkling2_loop ?B Q4_K - Medium |  15.46 GiB |    26.07 B | MTL,BLAS   |       8 |   0 |          pp2048 |        207.32 ± 2.99 |
+| inkling2_loop ?B Q4_K - Medium |  15.46 GiB |    26.07 B | MTL,BLAS   |       8 |   0 |           tg128 |         23.55 ± 0.03 |
+| inkling2_loop ?B Q4_K - Medium |  15.46 GiB |    26.07 B | MTL,BLAS   |       8 |   0 |  pp2048 @ d8192 |        165.53 ± 1.79 |
+| inkling2_loop ?B Q4_K - Medium |  15.46 GiB |    26.07 B | MTL,BLAS   |       8 |   0 |   tg128 @ d8192 |         20.60 ± 0.06 |
+| inkling2_loop ?B Q4_K - Medium |  15.46 GiB |    26.07 B | MTL,BLAS   |       8 |   1 |          pp2048 |        188.17 ± 3.27 |
+| inkling2_loop ?B Q4_K - Medium |  15.46 GiB |    26.07 B | MTL,BLAS   |       8 |   1 |           tg128 |         23.51 ± 0.02 |
+state_read_data: incompatible V transposition
+state_seq_set_data: error loading state: failed to restore kv cache
+| inkling2_loop ?B Q4_K - Medium |  15.46 GiB |    26.07 B | MTL,BLAS   |       8 |   1 |  pp2048 @ d8192 |        136.93 ± 0.92 |
+| inkling2_loop ?B Q4_K - Medium |  15.46 GiB |    26.07 B | MTL,BLAS   |       8 |   1 |   tg128 @ d8192 |         22.38 ± 0.07 |
+
+build: 6d8a8886f (12825)
+llama_bench: done 19:58:48
