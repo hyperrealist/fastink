@@ -83,6 +83,24 @@ arms.
   with `-c requirements-qwen4.txt`.
 - C fails: the cause is the launcher or the code change.
 
+## Amendment 1 (16:10 UTC, before any server had started)
+
+The first `w-smoke` attempt (15:51-16:02 UTC) did not start a server. After the cache drop, 23.8 GB was available,
+under the 25.2 GB gate, and run.sh stopped after its 600 s wait. Two causes:
+
+- `models` in this checkout is a symlink to the folder the v0.0.1 runs used, and `dropcache.py`'s walk does not follow
+  symlinks.
+- `verify`, run just before, had read all 72 model files.
+
+By hand, dropping the model files' page cache raised available memory from 23.5 to 25.0 GB. Dropping this session's
+transcript, the rest of the private working tree and the wheel environment took it to 25.7 GB. The transcript's first
+and last lines still parse.
+
+`run.sh` now also drops the model files, and any paths in `EXTRA_DROP`, before the gate. These runs set `EXTRA_DROP` to
+those three paths. The gate stays at 25.2 GB. The server's loader (`stack.load`) drops the model pages again as it
+loads, so the server starts as it did in the v0.0.1 runs. Nothing else in the plan changes. The failed attempt counts
+as the gate failure that the plan's "Runs not used" allows to repeat once.
+
 ## Results
 
 (after the runs)

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# usage: WENV=<clean env> WHOME=<scratch folder> zsh run.sh ARM RUN CLIENT
+# usage: WENV=<clean env> WHOME=<scratch folder> [EXTRA_DROP=<path>:<path>] zsh run.sh ARM RUN CLIENT
 #   ARM wheel|checkout, CLIENT smoke|retry|verify (README.md here).
 # rel-v001's smoke.sh / rt.sh with the launcher as an argument:
 #   wheel: the installed `fastink serve` of $WENV, run from $WHOME with FASTINK_MODELS = this checkout's models folder
@@ -24,6 +24,20 @@ if [[ $KIND == verify ]]; then
   echo "wall $(( $(date +%s) - t )) s" >> $OUT/runlog.txt; tail -3 $OUT/runlog.txt; exit 0
 fi
 PYTHONDONTWRITEBYTECODE=1 $REPO/.venv-qwen4/bin/python -I $E0/dropcache.py
+# Amendment 1 (README): also the model files (models/ may be a symlink, which dropcache.py's walk does not follow) and
+# the colon-separated EXTRA_DROP paths (files or folders). Read-only invalidation (fastq4.pagecache.drop); nothing is
+# written.
+PYTHONDONTWRITEBYTECODE=1 $REPO/.venv-qwen4/bin/python -I - $REPO ${EXTRA_DROP:-} <<'PY'
+import os, sys
+sys.path.insert(0, sys.argv[1])
+from fastq4 import pagecache
+roots = [os.path.realpath(os.path.join(sys.argv[1], "models"))] + [r for r in (sys.argv[2:] or [""])[0].split(":") if r]
+ps = []
+for r in roots:
+    ps += [r] if os.path.isfile(r) else [os.path.join(d, f) for d, _, fs in os.walk(r) for f in fs]
+n, b, s = pagecache.drop([p for p in ps if os.path.isfile(p) and not os.path.islink(p)])
+print(f"dropcache (models, EXTRA_DROP: {len(roots) - 1} paths): {n} files, {b / 1e9:.1f} GB mapped, {s:.1f} s")
+PY
 for i in {1..300}; do (( $(AV | tr -d .) >= 252 )) && break; /bin/sleep 2; done
 echo "$(date -u +%T) available $(AV) GB; $(pmset -g batt | head -1); disk free $(df -g /System/Volumes/Data | /usr/bin/awk 'NR==2 {print $4}') GB"
 (( $(AV | tr -d .) >= 252 )) || { echo "under 25.2 GB available: not starting"; exit 3; }
