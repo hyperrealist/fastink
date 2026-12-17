@@ -22,6 +22,7 @@ import numpy as np
 
 from .kern import D
 from . import kern as K, kern_t as KT
+from fastq4 import paths
 
 WIN = 2048          # sliding window of every drafter layer (context positions before the anchor)
 CAP = WIN + 32      # context ring rows
@@ -77,7 +78,8 @@ RANK = os.path.join(os.path.dirname(__file__), "draft_vocab.npy")
 
 
 class Drafter:
-    def __init__(self, eng, path="models/dflash2", bits=8, sub=None):
+    def __init__(self, eng, path=None, bits=8, sub=None):
+        path = path or paths.model("dflash2")
         self.eng = eng
         sub = SUB if sub is None else sub
         self.head, self.nv, self.ids = eng.head, eng.vocab, None

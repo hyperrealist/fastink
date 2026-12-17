@@ -3,7 +3,8 @@
 Order: enginex (engine X), kvprealloc, embedhost (check, evict), pfsched ("layer"), idxtail, idxtie (2026-12-14, the
 indexer-chain fix, ANOMALIES X5; bench/2026-12-14-q4-idxtie), offload (optional: caps
 from bench/2026-12-09-q4-offload1/plan.npz at a share < 1; it needs moe at max_t = 1, so before verify), verify, mtp,
-mtploop, the MTP head (models/qwen4-mtp) and mtpgen.MTPGen (selftest), attnpre (5f4a4a8: exact, on by default).
+mtploop, the MTP head (qwen4-mtp beside the model folder, else in the models folder: fastq4/paths.py) and
+mtpgen.MTPGen (selftest), attnpre (5f4a4a8: exact, on by default).
 qsa3 (split QSA prefill attention; installed last, the order its engine A/B tested) is on by default since its
 Stage 2 (bench/2026-12-12-q4-qsa3: exact 24/24, prefill 1.050x at 32k and 1.053x at 98k, whole-machine J/token 0.95,
 MLX prefill peak +0.20-0.23 GiB); qsa3=False gives the engine before it.
@@ -23,11 +24,24 @@ from types import SimpleNamespace
 import mlx.core as mx
 import numpy as np
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+from . import paths
+
+REPO = paths.ROOT
+# offload v1's plan (share < 1, no off2); in a checkout only
 PLAN = os.path.join(REPO, "bench", "2026-12-09-q4-offload1", "plan.npz")
-EXPERTS = os.path.join(REPO, "models", "qwen4-ext-il-experts")
-HEAD = os.path.join(REPO, "models", "qwen4-mtp")
+EXPERTS = paths.model(paths.EXPERTS)     # defaults; install() takes the folders beside model_path when they are there
+HEAD = paths.model(paths.HEAD)
 KVFIRST = 49152
+
+
+def experts_dir(model_path):
+    """The repacked experts (fastq4/prepare.py's `experts` step) for the model at model_path."""
+    return paths.require(paths.sibling(model_path, paths.EXPERTS), "layout.json", "Repacked experts")
+
+
+def head_dir(model_path):
+    """The model's MTP head (fastq4/prepare.py's `mtp` step) for the model at model_path."""
+    return paths.require(paths.sibling(model_path, paths.HEAD), "config.json", "MTP head")
 
 
 def caps_at(share, plan=PLAN):
@@ -125,20 +139,20 @@ def install(model, proc, model_path, *, share=1.0, head=True, attnpre=True, offl
     if share < 1.0:
         from . import offload
         caps, hot = caps_at(share) if offload_caps is None else offload_caps    # (caps (40,), hot (40, 256))
-        s.off = offload.install(model, EXPERTS, caps, hot, **(offload_kw or {}))
+        s.off = offload.install(model, experts_dir(model_path), caps, hot, **(offload_kw or {}))
         s.mem["offload_freed"] = s.off.mem_freed
     if off2 is not None:    # E0's device (fastq4/offload2.py): dict(C=..., **Offload2 kwargs); plain gated decode only
         if share < 1.0:
             raise ValueError("stack.install: off2 and share < 1.0 both install an offload device")
         from . import offload2
         kw = dict(off2)
-        s.off = offload2.install(model, EXPERTS, kw.pop("C"), **kw)
+        s.off = offload2.install(model, experts_dir(model_path), kw.pop("C"), **kw)
         s.mem["offload_freed"] = s.off.mem_freed
     verify.install()
     mtp.install()
     mtploop.install()
     if head:
-        s.head, _ = load_drafter(HEAD, kind="mtp")
+        s.head, _ = load_drafter(head_dir(model_path), kind="mtp")
         s.head.bind(model)
         mx.eval(s.head.parameters())
         s.g = mtpgen.MTPGen(model, proc, s.ctl, s.emb, s.head)

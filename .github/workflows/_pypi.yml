@@ -1,0 +1,21 @@
+# From the template's _pypi.yml: trusted publishing (no token). PyPI needs a trusted publisher for this repository,
+# workflow ci.yml and environment release; GitHub needs the environment "release".
+on:
+  workflow_call:
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    environment: release
+
+    steps:
+      - name: Download dist artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Publish to PyPI using trusted publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          attestations: false

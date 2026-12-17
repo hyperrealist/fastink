@@ -10,9 +10,9 @@ token. The grain of the ink is procedural noise: seeded by that token's routing,
 </picture>
 
 ```
-bin/fastink logogram "What is intelligence?" -o logo.png              # run the model, then draw
-bin/fastink logogram --from fingerprint.json -o logo.png              # draw a saved fingerprint (no model)
-bin/fastink logogram --from fingerprint.json --style smoke -o logo.svg   # the vector look
+fastink logogram "What is intelligence?" -o logo.png              # run the model, then draw
+fastink logogram --from fingerprint.json -o logo.png              # draw a saved fingerprint (no model)
+fastink logogram --from fingerprint.json --style smoke -o logo.svg   # the vector look
 ```
 
 There are two looks of the same data. **Glass** (the default) is a PNG made with numpy, scipy and Pillow. **Smoke**
@@ -106,7 +106,7 @@ and placed side by side.
 
 ## How a capture works
 
-`capture.py` loads the model as the server does (`serve_q4.sh`: elastic, all-resident gear R), renders the prompt
+`capture.py` loads the model as the server does (`fastink serve`: elastic, all-resident gear R), renders the prompt
 with the server's chat renderer, and runs it five times in one process, each in a fresh session:
 
 | run | path | hooks |
@@ -189,7 +189,7 @@ for a prompt that must stay secret.
 ## Options
 
 ```
-bin/fastink logogram [PROMPT | --from FILE] -o OUT.png
+fastink logogram [PROMPT | --from FILE] -o OUT.png
     --style glass|smoke     glass: PNG (default); smoke: SVG (-o OUT.svg)
     --token N               which generated token to draw (default 0)
     --theme light|dark|both dark ink on light / light ink on dark / both (OUT-light, OUT-dark)
@@ -202,13 +202,14 @@ bin/fastink logogram [PROMPT | --from FILE] -o OUT.png
     --fingerprint-out FILE  save the captured document     --redact   remove prompt and generated text from it
     --tokens N              tokens to generate and record (default 32)
     --logits first|all|none which tokens keep all router logits (default first)
-    --model DIR             prepared model (default models/qwen4-ext-il)
+    --model DIR             prepared model (default qwen4-ext-il in the models folder)
 ```
 
 Glass needs numpy, scipy and Pillow (in `requirements-qwen4.txt`, or `pip install numpy scipy pillow`); smoke needs
-only Python 3.9+. Capturing needs the Qwen4 environment and model from the README; `bin/fastink` runs through
-`scripts/q4_run.py` when `.venv-qwen4` exists. Tests: `python3 -m unittest discover -s tests` (the glass tests are
-skipped when the packages are missing).
+only Python 3.9+. Capturing needs the installed package (or the Qwen4 environment) and the prepared model from the
+README. In a checkout `bin/fastink` runs the same commands; without `.venv-qwen4` it uses python3, which can draw
+saved fingerprints. Tests: `python3 -m unittest discover -s tests` (the glass tests are skipped when the packages are
+missing).
 
 ## Changing the look
 

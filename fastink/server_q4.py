@@ -1,6 +1,7 @@
 """OpenAI- and Anthropic-compatible HTTP server for Qwen4-35B-A3B (fastq4 engine). Release Phase 2.
 
-    ./serve_q4.sh          (= .venv-qwen4/bin/python scripts/q4_run.py -m fastink.server_q4 --elastic --max-ctx 524288)
+    fastink serve          (fastink/cli.py: main() with --elastic --max-ctx 524288, after fastq4.compat.apply())
+    ./serve_q4.sh          (a checkout: the same, as .venv-qwen4/bin/python -m fastink serve)
 
 Endpoints as fastink.server (it reuses that module's HTTP handler): GET /v1/models, /health; POST
 /v1/chat/completions, /v1/messages, /v1/messages/count_tokens.
@@ -77,6 +78,7 @@ class Dialect:
 class Worker:
     def __init__(self, model_path, max_ctx, opts):
         self.max_ctx = max_ctx
+        self.model_path = model_path   # elastic reads the repacked experts beside it
         self.opts = opts
         self.model_id = opts.get("model_id") or os.path.basename(os.path.normpath(model_path))
         self.default_effort = opts.get("effort", "none")
@@ -339,9 +341,10 @@ def predictor_assets(path):
     return assets.predictor(path)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="models/qwen4-ext-il")
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="fastink serve")
+    ap.add_argument("--model", default=None,
+                    help="prepared model folder, or a folder name in the models folder (default: qwen4-ext-il there)")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--max-ctx", type=int, default=131072, help="K/V rows across all slots")
@@ -361,7 +364,12 @@ def main():
     ap.add_argument("--anthropic-effort", default="none")
     ap.add_argument("--telemetry", default="")
     ap.add_argument("--gpu-keepalive", type=float, default=600)
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
+    from fastq4 import paths
+    try:
+        model_path = paths.local(a.model) if a.model else paths.require(paths.model(), "config.json", "Model")
+    except FileNotFoundError as e:
+        ap.exit(2, f"fastink serve: {e}\n")
     info = mx.device_info()
     gpu, mem_gb = info.get("device_name", "unknown GPU"), info.get("memory_size", 0) / 2**30
     if (gpu, round(mem_gb)) != TUNED_FOR:
@@ -372,7 +380,7 @@ def main():
     if a.elastic or (a.share is not None and a.share < 1.0):
         opts["predictor"] = NO_PREDICTOR if a.predictor == "none" else predictor_assets(a.tables)
     print("loading model...", flush=True)
-    worker = Worker(a.model, a.max_ctx, opts)
+    worker = Worker(model_path, a.max_ctx, opts)
     if a.telemetry:
         import atexit
         from . import telemetry

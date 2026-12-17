@@ -67,7 +67,8 @@ def main(argv=None):
     ap.add_argument("--tokens", type=int, default=32, help="tokens to generate and record (default 32)")
     ap.add_argument("--logits", choices=("first", "all", "none"), default="first",
                     help="which tokens keep all router logits in the document (default: the first)")
-    ap.add_argument("--model", help="prepared model directory (default models/qwen4-ext-il in the repository)")
+    ap.add_argument("--model",
+                    help="prepared model folder (default: qwen4-ext-il in the models folder, fastq4/paths.py)")
     a = ap.parse_args(argv)
 
     if (a.prompt is None) == (a.src is None):
@@ -104,7 +105,10 @@ def main(argv=None):
         kw = {"max_tokens": a.tokens, "logits": a.logits, "log": lambda m: print(m, file=sys.stderr)}
         if a.model:
             kw["model_dir"] = a.model
-        doc = capture.capture(a.prompt, **kw)
+        try:
+            doc = capture.capture(a.prompt, **kw)
+        except capture.CaptureError as e:
+            ap.exit(2, f"fastink logogram: {e}\n")
         v = doc["verification"]
         print(f"captured {len(doc['tokens'])} tokens; instrumentation changed the output: "
               f"{v['instrumentation_changed_output']}; routing sha256 {doc['integrity']['routing_sha256']}",

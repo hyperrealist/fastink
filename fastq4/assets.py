@@ -2,9 +2,9 @@
 bench/2026-12-12-q4-fctl) and its prior tables (bench/2026-12-14-q4-f16eng, e2). Same bytes wherever they sit: each
 file's SHA-256 is fixed here, and offload2.load_rt checks the three arrays files against it before use.
 
-An install keeps them in models/qwen4-predictor (scripts/pack_predictor.py writes that folder from the frozen files,
-with a manifest). This repository also finds them in the bench folders they were frozen in. The packed folder wins
-when it holds the file.
+An install keeps them in the models folder's qwen4-predictor (fastq4/paths.py; scripts/pack_predictor.py writes that
+folder from the frozen files, with a manifest). A checkout also finds them in the bench folders they were frozen in.
+The packed folder wins when it holds the file.
 
     predictor(tables=None) -> the dict offload2.load_rt and the server take (ridge, lmap, tables, sha, alpha, mode)
     verify() -> [(name, path, problem)] for missing or changed files (empty when all are present and match)
@@ -13,8 +13,10 @@ import hashlib
 import json
 import os
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PACK = os.path.join(REPO, "models", "qwen4-predictor")
+from . import paths
+
+REPO = paths.ROOT
+PACK = paths.model("qwen4-predictor")
 _FCTL = "bench/2026-12-12-q4-fctl/freeze"
 
 # name: (file name in the pack, path in this repository, SHA-256)

@@ -5,27 +5,23 @@ which the thread that drives the GPU also needs. Here the row offsets are comput
 every row (on `threads` pthreads, after F_RDADVISE hints if `advise`); ctypes releases the GIL for the call. The
 bytes written are the same as the Python reader's (fastq4/check_ngram.py compares them against stock).
 
-The library is compiled with clang on first use into fastq4/_rowread.dylib (rebuilt when rowread.c is newer).
+The library is compiled with clang on first use (fastq4/native.py: fastq4/_rowread.dylib in a checkout, rebuilt when
+rowread.c is newer).
 """
 import ctypes
 import os
-import subprocess
 
 import numpy as np
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SRC, LIB = os.path.join(HERE, "rowread.c"), os.path.join(HERE, "_rowread.dylib")
+from . import native
+
 _lib = None
 
 
 def lib():
     global _lib
     if _lib is None:
-        if not os.path.exists(LIB) or os.path.getmtime(LIB) < os.path.getmtime(SRC):
-            tmp = f"{LIB}.{os.getpid()}.tmp"
-            subprocess.run(["clang", "-O2", "-Wall", "-Werror", "-shared", "-fPIC", "-o", tmp, SRC], check=True)
-            os.replace(tmp, LIB)
-        h = ctypes.CDLL(LIB)   # CDLL: the GIL is released during calls
+        h = ctypes.CDLL(native.library("rowread"))   # CDLL: the GIL is released during calls
         h.fq4_read_rows.restype = ctypes.c_int
         h.fq4_read_rows.argtypes = [ctypes.c_int64, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p,
                                     ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int]

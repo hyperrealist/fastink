@@ -33,6 +33,8 @@ from urllib.parse import urlsplit
 
 import mlx.core as mx
 
+from fastq4 import paths
+
 from . import anthropic_api
 
 MODEL_MSG, THINK, TEXT, END_MSG, EOS, TOOL_JSON = 200001, 200008, 200004, 200010, 200006, 200049
@@ -138,7 +140,7 @@ class Worker:
         self.engine = Engine(self.lm, max_ctx=self.max_ctx)
         mx.set_cache_limit(2 << 30)
         if self.spec_k > 0:
-            dpath = (self.cache_opts or {}).get("drafter") or "models/dflash2"
+            dpath = (self.cache_opts or {}).get("drafter") or paths.model("dflash2")
             if os.path.exists(os.path.join(dpath, "model.safetensors")):
                 from .draft import Drafter
                 self.dr = Drafter(self.engine, path=dpath, bits=8)
@@ -1236,7 +1238,7 @@ TUNED_FOR = ("Apple M1 Max", 32)  # GPU and memory (GB) the kernels and defaults
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="models/mlx4")
+    ap.add_argument("--model", default=paths.model("mlx4"))
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--max-ctx", type=int, default=204800)
@@ -1262,7 +1264,7 @@ def main():
     ap.add_argument("--spec-k", type=int, default=7,
                     help="speculative decoding with the DFlash2 drafter: at most this many drafted tokens per "
                          "round (adaptive below it); 0 = plain decode")
-    ap.add_argument("--drafter", default="models/dflash2", help="DFlash2 drafter checkpoint directory")
+    ap.add_argument("--drafter", default=paths.model("dflash2"), help="DFlash2 drafter checkpoint directory")
     ap.add_argument("--predict", default="end_turn",
                     help="prefill a reply ahead of the client's next request, which re-sends it: after replies "
                          "that end the turn (end_turn), also after tool calls (all: end_turn,tool_use), or off")

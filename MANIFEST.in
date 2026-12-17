@@ -1,0 +1,7 @@
+# The sdist holds the packages, tests, docs and launchers; the measurement records (bench/, research/) and the
+# standalone tools stay in the repository.
+prune bench
+prune research
+prune tools
+prune models
+global-exclude *.dylib *.py[co] __pycache__

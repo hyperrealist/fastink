@@ -294,7 +294,7 @@ class Elastic:
             print(f"elastic.to_offload: still referenced after the switch: {self.head_held} (the MTP head's "
                   f"{HEAD_BYTES / GiB:.2f} GiB stay allocated)", file=sys.stderr, flush=True)
         mx.clear_cache()
-        off = offload2.install(w.model, stack.EXPERTS, int(C))
+        off = offload2.install(w.model, stack.experts_dir(getattr(w, "model_path", None)), int(C))
         pr = self.pr
         if pr.get("mode", "rt8_lmap") != "none":
             off.load_rt(pr["ridge"], pr["lmap"], pr["tables"], pr["sha"], alpha=pr["alpha"])

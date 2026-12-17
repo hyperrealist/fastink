@@ -47,13 +47,12 @@ import fcntl
 import gc
 import json
 import os
-import subprocess
 import time
 
 import mlx.core as mx
 import numpy as np
 
-from . import moe
+from . import moe, native
 from .offload import (HEADER, K8, NE, NL, NP, PART_BYTES, PART_OFF, PARTS, REC, F_NOCACHE, _PNAMES, _fcopy_src,
                       shared_view)
 
@@ -62,8 +61,6 @@ MAXIT = 4_000_000
 WARM = 2048
 NSTAGE = K8
 PRW = 16
-HERE = os.path.dirname(os.path.abspath(__file__))
-SRC, LIB = os.path.join(HERE, "offload2_io.c"), os.path.join(HERE, "_offload2_io.dylib")
 COUNTERS = ["pf", "issued_pf", "an_pf_busy", "issued_miss", "an_miss_qpf", "an_miss_busy", "promoted", "stage_hits",
             "requests", "nonhits", "used_pf", "wasted_drop", "wasted_zombie", "deferred", "posts", "reads", "read_ns",
             "read_max_ns", "stall_ns", "stall_max_ns", "dropped_end", "wasted_end", "hits", "evict", "empty_fill",
@@ -73,11 +70,7 @@ TAIL = ["nio", "nrq", "err", "alive", "nfree", "scount", "fly", "running"]
 
 
 def _lib():
-    if not os.path.exists(LIB) or os.path.getmtime(LIB) < os.path.getmtime(SRC):
-        tmp = LIB + f".{os.getpid()}.tmp"
-        subprocess.run(["clang", "-O2", "-Wall", "-Werror", "-shared", "-fPIC", "-o", tmp, SRC], check=True)
-        os.replace(tmp, LIB)
-    h = ctypes.CDLL(LIB)
+    h = ctypes.CDLL(native.library("offload2_io"))
     P, I, L = ctypes.c_void_p, ctypes.c_int, ctypes.c_int64
     h.oio2_now.restype = ctypes.c_uint64
     h.oio2_now.argtypes = []

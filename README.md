@@ -81,13 +81,29 @@ below the planner's 1.5 GiB reserve, without swapping: the reserve is a plan, no
 - **macOS 14 or newer** (MLX's wheels). Developed and tested on macOS 26.
 - **Python 3.12**, [uv](https://docs.astral.sh/uv/) (or pip), and the Xcode command line tools (`clang`) for three
   small C helpers.
-- **Disk:** about 100 GB free on the internal SSD for the model folders (a 33 GB download plus about 64 GB written
-  once by the preparation step). The expert and n-gram reads are latency-bound; an external disk is untested.
+- **Disk:** about 100 GB free on the internal SSD for the model folders (a 35 GB download plus 31 GB written once by
+  the preparation step; each step checks for room first). The expert and n-gram reads are latency-bound; an external
+  disk is untested.
 - **The model:** [mlx-community/Qwen4-35B-A3B-oQ4e-mtp](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp)
   at revision `1818a053`, Apache-2.0. Its tokenizer and chat rendering run Python code shipped in the model
   repository (`trust_remote_code`), as with any loader of this model.
 
 ## Install
+
+```sh
+uv tool install --python 3.12 fastink          # or, in a Python 3.12 environment: pip install fastink
+```
+
+This installs the `fastink` command. mlx, mlx-metal, mlx-vlm, transformers and tokenizers are pinned to the tested
+versions: fastink replaces parts of mlx-vlm 0.8.3's Qwen4 code at run time and reads its module attributes, so
+mlx-vlm must be 0.8.3 exactly. To get every other package at its tested version too, constrain the install with the
+release's lock file, `requirements-qwen4.txt` (from this repository at the release's tag):
+
+```sh
+uv tool install --python 3.12 fastink -c requirements-qwen4.txt
+```
+
+From a checkout, for development and to rerun the benchmarks:
 
 ```sh
 git clone https://github.com/hyperrealist/fastink && cd fastink
@@ -96,29 +112,36 @@ uv pip install --python .venv-qwen4/bin/python -r requirements-qwen4.txt
 zsh scripts/build_native.sh          # the three C helpers (the engine also builds them on first use)
 ```
 
-`requirements-qwen4.txt` pins every package of the tested environment. mlx-vlm must be 0.8.3 exactly: fastink
-replaces parts of its Qwen4 code at run time and reads its module attributes.
+`requirements-qwen4.txt` pins every package of the tested environment. `bin/fastink` runs the same commands as the
+installed `fastink` from the checkout.
 
 ## Prepare the model
 
 ```sh
-.venv-qwen4/bin/python scripts/prepare_qwen4.py all       # download + four one-off conversion steps (CPU only)
-.venv-qwen4/bin/python scripts/prepare_qwen4.py verify    # every file against scripts/qwen4_manifest.json
+fastink prepare all       # download + four one-off conversion steps (CPU only)
+fastink prepare verify    # every file against the release's manifest (fastq4/qwen4_manifest.json)
 ```
 
-The steps only copy bytes; nothing is requantized. They lay the per-layer n-gram table out as one row per record
-(12.8 GB, read row by row while decoding), repack the routed experts as one contiguous record per expert (18.1 GB,
-read on demand in the pool gear) and split off the model's own MTP layer. `verify` checks the SHA-256 and size of all
-72 files against the manifest. See the docstring of [scripts/prepare_qwen4.py](scripts/prepare_qwen4.py).
+The folders go to `~/.fastink/models` for an installed package and to `models/` in a checkout
+(`.venv-qwen4/bin/python scripts/prepare_qwen4.py all` there); set `FASTINK_MODELS` to keep them somewhere else, and
+set it the same way when you run the server. The steps only copy bytes; nothing is requantized. They lay the per-layer
+n-gram table out as one row per record (12.8 GB, read row by row while decoding), repack the routed experts as one
+contiguous record per expert (18.1 GB, read on demand in the pool gear) and split off the model's own MTP layer.
+`verify` checks the SHA-256 and size of all 72 files against the manifest. An interrupted step runs again next time
+(the download resumes). See the docstring of [fastq4/prepare.py](fastq4/prepare.py).
 
 ## Run
 
 ```sh
-./serve_q4.sh                                  # http://127.0.0.1:8080; loaded in 7.6 s in the smoke test
+fastink serve                                  # http://127.0.0.1:8080; loaded in 7.6 s in the smoke test
 curl -s http://127.0.0.1:8080/v1/chat/completions -H 'content-type: application/json' -d '{
   "messages": [{"role": "user", "content": "What is 17*23?"}],
   "reasoning_effort": "none", "temperature": 0, "max_tokens": 200}'
 ```
+
+`fastink serve` is `./serve_q4.sh` in a checkout: the server with `--elastic --max-ctx 524288`; later options win
+(`fastink serve --port 9000 --max-ctx 131072`), and `fastink serve --help` lists them. `--model` takes a prepared
+folder; the MTP head and the repacked experts are read from the folders beside it.
 
 - **Thinking.** On `/v1/chat/completions` a request without `reasoning_effort` gets the chat template's default,
   thinking at high effort. On `/v1/messages` the server's default is no thinking (`--anthropic-effort none`).
@@ -135,7 +158,7 @@ curl -s http://127.0.0.1:8080/v1/chat/completions -H 'content-type: application/
 
 The long-context demonstration builds its prompt from mlx-vlm 0.8.3's own source files, which the pinned environment
 installs, so the same model and environment give the same prompt (its SHA-256 is recorded). It runs the server's
-worker in-process with the options `serve_q4.sh` uses:
+worker in-process with the options `fastink serve` uses:
 
 ```sh
 .venv-qwen4/bin/python scripts/q4_run.py bench/2026-12-17-rel-v001/longctx.py \
@@ -165,7 +188,7 @@ available, keeping 1.5 GiB in reserve:
 
 Every gear is built to compute the same tokens, so residency should change speed only; v0.0.1's own exactness test
 covers gear R (see [Exactness](#exactness)). The n-gram table stays on the SSD in every gear.
-Options: `--max-ctx` (K/V rows across both slots, default 524,288 in `serve_q4.sh`), `--share` (a fixed pool instead
+Options: `--max-ctx` (K/V rows across both slots, default 524,288 in `fastink serve`), `--share` (a fixed pool instead
 of the planner), `--slots`, `--cache-mb`, `--port`. Environment variables that tune the planner are documented in
 `fastq4/elastic.py`.
 
@@ -238,7 +261,7 @@ such. "Exact" never means equal to the unquantized model: the weights are the 4-
 ## Logogram
 
 For every token it generates, each of the model's 40 layers routes the token through 8 of its 256 experts.
-`bin/fastink logogram` records those choices for one prompt and draws them as ink on backlit glass.
+`fastink logogram` records those choices for one prompt and draws them as ink on backlit glass.
 
 <p align="center">
   <picture>
@@ -261,14 +284,14 @@ routing changes the width by about 15-20 % and places the eddies. Tokens of one 
 the eddies, not the outline.
 
 ```sh
-bin/fastink logogram "What is intelligence?" -o logo.png                  # run the model, then draw
-bin/fastink logogram --from docs/logogram/example-fingerprint.json -o logo.png   # redraw a capture, no model
-bin/fastink logogram --from fingerprint.json --theme both --transparent -o logo.png
-bin/fastink logogram --from fingerprint.json --style smoke -o logo.svg    # vector look, standard library only
+fastink logogram "What is intelligence?" -o logo.png                  # run the model, then draw
+fastink logogram --from docs/logogram/example-fingerprint.json -o logo.png   # redraw a capture, no model
+fastink logogram --from fingerprint.json --theme both --transparent -o logo.png
+fastink logogram --from fingerprint.json --style smoke -o logo.svg    # vector look, standard library only
 ```
 
-Drawing needs numpy, scipy and Pillow (in `requirements-qwen4.txt`, or `pip install numpy scipy pillow`) and takes
-about 2 s for a 1200-pixel image on the M1 Max. The images hold no prompt or token text; unless `--bare`, a PNG
+Drawing uses numpy, scipy and Pillow (installed with fastink; `pip install numpy scipy pillow` for a bare python3)
+and takes about 2 s for a 1200-pixel image on the M1 Max. The images hold no prompt or token text; unless `--bare`, a PNG
 carries one comment with the renderer version, the token index and the routing seed (a hash of the routing). How
 to read it, the fingerprint format, determinism and privacy: [docs/logogram.md](docs/logogram.md).
 

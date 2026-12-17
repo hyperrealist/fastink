@@ -2,11 +2,13 @@ import sys, time, argparse
 import mlx.core as mx
 from mlx_vlm.utils import load
 
+from fastq4 import paths
+
 PROMPT = "Explain in detail how a transformer language model generates text, step by step."
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="models/mlx4")
+    ap.add_argument("--model", default=paths.model("mlx4"))
     ap.add_argument("--patch", default="")
     ap.add_argument("-n", type=int, default=128)
     a = ap.parse_args()

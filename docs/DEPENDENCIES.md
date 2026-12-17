@@ -1,15 +1,16 @@
 # Dependencies and licenses (v0.0.1)
 
-fastink is MIT-licensed. It ships no third-party packages and no model weights: `requirements-qwen4.txt` pins the
-tested environment, and you install those packages and download the model yourself. The license of each pinned
-package below is read from its installed metadata (`License-Expression`, else its trove classifiers) on 2026-12-17.
-Nothing here is legal advice; check the packages' own terms.
+fastink is MIT-licensed. It ships no third-party packages and no model weights: its PyPI package declares the packages
+it needs (mlx, mlx-metal, mlx-vlm, transformers and tokenizers pinned, the rest with lower bounds),
+`requirements-qwen4.txt` pins the whole tested environment, and the model is downloaded on your machine. The license of
+each pinned package below is read from its installed metadata (`License-Expression`, else its trove classifiers) on
+2026-12-17. Nothing here is legal advice; check the packages' own terms.
 
 - **No copyleft package with obligations on fastink's own code.** certifi and tqdm include MPL-2.0 (file-level copyleft;
   it applies to changes to their own files, which fastink does not make).
 - **The model** (mlx-community/Qwen4-35B-A3B-oQ4e-mtp, from Qwen/Qwen4-35B-A3B) is Apache-2.0 per its model card.
-  `scripts/prepare_qwen4.py` downloads it from Hugging Face and rearranges its bytes locally; `scripts/qwen4_manifest.json`
-  holds only file names, sizes and SHA-256 hashes.
+  `fastink prepare` (fastq4/prepare.py) downloads it from Hugging Face and rearranges its bytes locally;
+  `fastq4/qwen4_manifest.json` holds only file names, sizes and SHA-256 hashes.
 - **Code reproduced from MLX and mlx-vlm** (both MIT): see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 - Several packages (audio, OpenCV, datasets) come in through mlx-vlm 0.8.3's own requirements; the text-only engine
   does not use them.

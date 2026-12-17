@@ -45,13 +45,12 @@ import ctypes
 import fcntl
 import json
 import os
-import subprocess
 import time
 
 import mlx.core as mx
 import numpy as np
 
-from . import moe
+from . import moe, native
 
 NE, NL, NP, K8 = 256, 40, 9, 8
 REC = 1769472
@@ -65,8 +64,6 @@ MAXIDS = 32
 MAXIT = 4_000_000          # as fastq4/gate.py and the miss-gate toys (no timeouts there at ms waits)
 CLOCK0 = 256
 F_NOCACHE = 48
-HERE = os.path.dirname(os.path.abspath(__file__))
-SRC, LIB = os.path.join(HERE, "offload_io.c"), os.path.join(HERE, "_offload_io.dylib")
 
 HEADER = r"""
 #pragma METAL internals : enable
@@ -174,11 +171,7 @@ def _fcopy_src(to_pool=False):
 
 
 def _lib():
-    if not os.path.exists(LIB) or os.path.getmtime(LIB) < os.path.getmtime(SRC):
-        tmp = LIB + f".{os.getpid()}.tmp"
-        subprocess.run(["clang", "-O2", "-Wall", "-Werror", "-shared", "-fPIC", "-o", tmp, SRC], check=True)
-        os.replace(tmp, LIB)
-    h = ctypes.CDLL(LIB)
+    h = ctypes.CDLL(native.library("offload_io"))
     P, I, L = ctypes.c_void_p, ctypes.c_int, ctypes.c_int64
     h.oio_start.restype = P
     h.oio_start.argtypes = [P, P, P, I, I, P, P, P, I, L, I, P, P, P, I, I, I, P, L]

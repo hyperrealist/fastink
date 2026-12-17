@@ -1,8 +1,9 @@
 """Capture: run the released engine on one prompt and record the expert routing of every generated token.
 
-Needs the Qwen4 environment (.venv-qwen4: mlx, mlx-vlm, fastq4) and the prepared model, and the fixes in
-scripts/q4_run.py (bin/fastink applies them). Nothing here is imported by the renderer or by the server: importing
-this module loads nothing heavy, and the engine runs exactly as released unless capture() is called.
+Needs the Qwen4 environment (mlx, mlx-vlm, fastq4: the installed package or .venv-qwen4), the prepared model and
+the fixes in fastq4/compat.py (`fastink logogram` applies them; so does scripts/q4_run.py). Nothing here is imported
+by the renderer or by the server: importing this module loads nothing heavy, and the engine runs exactly as
+released unless capture() is called.
 
 Instrumentation: RoutingHooks wraps four callables (the MoE block's __call__, fastq4.moe.route_finish, the router
 Linear's __call__ and the expert dispatch's __call__) for the duration of a `with` block and puts the originals
@@ -28,10 +29,12 @@ import subprocess
 import time
 from collections import Counter
 
+from fastq4 import paths
+
 from . import fingerprint
 
-REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DEFAULT_MODEL = os.path.join(REPO, "models", "qwen4-ext-il")
+REPO = paths.ROOT
+DEFAULT_MODEL = None    # paths.model(): the models folder's qwen4-ext-il
 # fastink/server_q4.py's defaults (set there before any fastq4 import); a capture must run the server's settings
 ENGINE_ENV = (("MLX_MAX_OPS_PER_BUFFER", "100000"), ("MLX_MAX_MB_PER_BUFFER", "100000"), ("Q4_QSALEN_BRANCH", "0"),
               ("Q4_QSALEN_TPL", "2048"), ("Q4_IDXTAIL", "1"), ("Q4_IDXDROP", "1"), ("HF_HUB_OFFLINE", "1"))
@@ -121,18 +124,24 @@ class RoutingHooks:
 # ------------------------------------------------------------------ engine
 
 def _check_launcher():
-    import transformers.dynamic_module_utils as dmu
-    code = getattr(dmu.get_imports, "__code__", None)
-    if code is None or not code.co_filename.endswith("q4_run.py"):
-        raise CaptureError("run the capture through bin/fastink (or scripts/q4_run.py), which applies the "
-                           "tokenizer and MTP fixes this checkpoint needs")
+    from fastq4 import compat
+    if not compat.applied():
+        raise CaptureError("run the capture through `fastink logogram` (or scripts/q4_run.py), which applies the "
+                           "tokenizer and MTP fixes this checkpoint needs (fastq4/compat.py)")
 
 
 def _git(*args):
+    if not paths.CHECKOUT:
+        return None
     try:
         return subprocess.run(["git", "-C", REPO, *args], capture_output=True, text=True, check=True).stdout.strip()
     except Exception:  # noqa: BLE001
         return None
+
+
+def _version():
+    from fastink import __version__
+    return __version__
 
 
 def _sh(cmd):
@@ -154,7 +163,8 @@ def capture(prompt, model_dir=DEFAULT_MODEL, max_tokens=32, logits="first", log=
     """Run the prompt and return a sealed fastink-fingerprint version 1 document (see fingerprint.py, SCHEMA_V1).
 
     logits: which tokens keep all num_experts router logits ("first", "all" or "none"); entropies are kept for all.
-    Runs from the repository root, as the server does; the working directory is restored afterwards.
+    model_dir: a prepared model folder, or None for the models folder's qwen4-ext-il (fastq4/paths.py); the MTP head
+    is read beside it, as the server does.
     """
     if logits not in ("first", "all", "none"):
         raise ValueError("logits must be 'first', 'all' or 'none'")
@@ -163,18 +173,14 @@ def capture(prompt, model_dir=DEFAULT_MODEL, max_tokens=32, logits="first", log=
     for k, v in ENGINE_ENV:
         os.environ.setdefault(k, v)
     _check_launcher()
-    model_dir = os.path.abspath(model_dir)
-    if not os.path.exists(os.path.join(model_dir, "config.json")):
-        raise CaptureError(f"no prepared model at {model_dir} (scripts/prepare_qwen4.py all)")
-    if not os.path.exists(os.path.join(REPO, "models", "qwen4-mtp", "config.json")):
-        raise CaptureError("the engine loads the MTP head from models/qwen4-mtp in the repository, which is missing "
-                           "(scripts/prepare_qwen4.py all)")
-    cwd = os.getcwd()
-    os.chdir(REPO)
+    from fastq4 import stack
     try:
-        return _capture(prompt, model_dir, max_tokens, logits, log)
-    finally:
-        os.chdir(cwd)
+        model_dir = paths.local(model_dir) if model_dir else paths.require(paths.model(), "config.json", "Model")
+        paths.require(model_dir, "config.json", "Model")
+        stack.head_dir(model_dir)
+    except FileNotFoundError as e:
+        raise CaptureError(str(e)) from e
+    return _capture(prompt, model_dir, max_tokens, logits, log)
 
 
 def _capture(prompt, model_dir, max_tokens, logits, log):
@@ -392,7 +398,7 @@ def _capture(prompt, model_dir, max_tokens, logits, log):
     # ---- the document
     cfg = json.load(open(os.path.join(model_dir, "config.json")))
     tc = cfg.get("text_config", cfg)
-    man_path = os.path.join(REPO, "scripts", "qwen4_manifest.json")
+    man_path = paths.MANIFEST
     man = json.load(open(man_path)) if os.path.exists(man_path) else {}
     qz = cfg.get("quantization") or {}
     import mlx_vlm
@@ -403,8 +409,8 @@ def _capture(prompt, model_dir, max_tokens, logits, log):
         "model": {
             "id": "Qwen/Qwen4-35B-A3B",
             "weights": f"{man.get('repo_id')}@{man.get('revision')}" if man else None,
-            "local_conversion": "models/qwen4-ext-il (scripts/prepare_qwen4.py; every file verified against "
-                                "scripts/qwen4_manifest.json)",
+            "local_conversion": "qwen4-ext-il (fastink prepare: fastq4/prepare.py; every file verified against "
+                                "fastq4/qwen4_manifest.json)",
             "manifest_sha256": hashlib.sha256(open(man_path, "rb").read()).hexdigest() if man else None,
             "architecture": {"config_model_type": cfg.get("model_type"), "text_model_type": tc.get("model_type"),
                              "hidden_size": tc.get("hidden_size"),
@@ -424,8 +430,9 @@ def _capture(prompt, model_dir, max_tokens, logits, log):
                                                                    if isinstance(x, dict)).items(), key=str)],
                 "router": "bfloat16 Linear (num_experts x hidden_size), not quantized"},
         },
-        "engine": {"name": "fastink", "release": _git("describe", "--tags", "--abbrev=0"),
-                   "commit": _git("rev-parse", "HEAD"), "describe": _git("describe", "--tags", "--always", "--dirty"),
+        "engine": {"name": "fastink", "release": _git("describe", "--tags", "--abbrev=0") or f"v{_version()}",
+                   "commit": _git("rev-parse", "HEAD"),
+                   "describe": _git("describe", "--tags", "--always", "--dirty") or _version(),
                    "repository": "https://github.com/hyperrealist/fastink",
                    "entry": "fastink.logogram.capture: fastink.server_q4 Worker._load's elastic all-resident path and "
                             "fastq4.session.Session.generate, in-process"},

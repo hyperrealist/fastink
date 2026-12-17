@@ -56,11 +56,10 @@ import numpy as np
 from mlx_vlm.generate import dispatch
 from mlx_vlm.models.qwen4_exp import language as LANG
 
-from . import idxtail, kvprealloc, verify
+from . import idxtail, kvprealloc, paths, verify
 from .offload import F_NOCACHE, shared_view
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.environ.get("FASTQ4_CKPT_DIR") or os.path.join(REPO, "cache", "qwen4")
+ROOT = os.environ.get("FASTQ4_CKPT_DIR") or paths.cache("qwen4")
 MIN_FREE_GB = float(os.environ.get("FASTQ4_CKPT_MIN_FREE_GB", "20"))
 CHUNK = 2048            # mlx-vlm DEFAULT_PREFILL_STEP_SIZE: checkpoints sit on chunk boundaries
 FP_ROWS = 65536         # rows per fingerprint chunk

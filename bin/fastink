@@ -1,22 +1,9 @@
 #!/bin/sh
-# fastink command line.  usage: bin/fastink logogram [PROMPT | --from FILE] -o OUT.png [options]
-# With the Qwen4 environment (.venv-qwen4) present, commands run through scripts/q4_run.py, which applies the fixes
-# the checkpoint needs; without it, saved fingerprints are drawn with python3 (3.9+; the default glass look
-# needs numpy, scipy and Pillow, --style smoke needs nothing else).
+# fastink from a checkout: the same commands as the installed `fastink` (fastink/cli.py), run from this repository.
+#   bin/fastink serve [--port 8080 ...]      bin/fastink prepare all      bin/fastink logogram --help
+# Uses FASTINK_PYTHON, else the Qwen4 environment (.venv-qwen4), else python3. Without the Qwen4 environment only
+# drawing saved fingerprints works (logogram --from; the default glass look needs numpy, scipy and Pillow).
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-cmd=${1:-}
-case "$cmd" in
-  logogram)
-    shift
-    PY="${FASTINK_PYTHON:-$ROOT/.venv-qwen4/bin/python}"
-    if [ -x "$PY" ]; then
-      PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" "$ROOT/scripts/q4_run.py" -m fastink.logogram "$@"
-    fi
-    PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m fastink.logogram "$@"
-    ;;
-  *)
-    echo "usage: bin/fastink logogram [PROMPT | --from FILE] -o OUT.png [--theme light|dark|both] [--style glass|smoke] [...]" >&2
-    echo "       bin/fastink logogram --help" >&2
-    exit 2
-    ;;
-esac
+PY="${FASTINK_PYTHON:-$ROOT/.venv-qwen4/bin/python}"
+[ -x "$PY" ] || PY=python3
+PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" -m fastink "$@"

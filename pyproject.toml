@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=77.0.3", "setuptools_scm[toml]>=8"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fastink"
+dynamic = ["version"]
+description = "Research inference engine for Apple Silicon: Qwen4-35B-A3B on one 32 GB Mac with up to 524,288 tokens of context, behind an OpenAI- and Anthropic-compatible server."
+readme = "docs/pypi.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "hyperrealist" }]
+keywords = ["mlx", "metal", "apple-silicon", "llm", "inference", "qwen4", "moe"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: GPU",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# The engine's exactness checks ran against these exact versions of mlx, mlx-vlm and the tokenizer stack (fastq4
+# patches mlx-vlm 0.8.3 at run time), so they are pinned. The rest take the tested version or newer;
+# requirements-qwen4.txt is the full environment the results were measured in (pip install -c it for that).
+# mlx-metal has wheels for macOS on Apple Silicon only, which is where fastink runs.
+dependencies = [
+    "mlx==0.32.5",
+    "mlx-metal==0.32.5",
+    "mlx-vlm==0.8.3",
+    "transformers==5.26.0",
+    "tokenizers==0.23.3",
+    "huggingface_hub>=2.6.0,<3",
+    "numpy>=2.5.5,<3",
+    "scipy>=1.18.1",
+    "pillow>=13.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/hyperrealist/fastink"
+Source = "https://github.com/hyperrealist/fastink"
+Issues = "https://github.com/hyperrealist/fastink/issues"
+Changelog = "https://github.com/hyperrealist/fastink/releases"
+
+[project.scripts]
+fastink = "fastink.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["fastink", "fastink.*", "fastq4", "fastq4.*"]
+
+[tool.setuptools.package-data]
+fastink = ["*.md", "draft_vocab.npy"]
+fastq4 = ["*.c", "qwen4_manifest.json"]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["*.dylib"]
+
+[tool.setuptools_scm]
+version_file = "fastink/_version.py"

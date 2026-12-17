@@ -9,3 +9,9 @@ telemetry/
 .DS_Store
 .venv-qwen4/
 *.dylib
+
+# setuptools-scm writes the version here when the package is built or installed
+fastink/_version.py
+/dist/
+/build/
+*.egg-info/
