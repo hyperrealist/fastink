@@ -302,3 +302,23 @@ path, start, cached count, token count and reply hash as r2. Swap-outs 43,740 ->
 - The exactness runs did not use the server.
 - l131 and l522 each sent one request to an empty server (slot 0, fresh at 0, in their `res.pf`).
 - ci1's smoke ran the old server; rt1 now covers the repeat on the new one.
+
+### Clean install of the proposed release commit (ci3, 11:18-11:20 UTC)
+
+A fresh clone of the public release branch at its proposed release commit (e2e6ea1, cloned from the local
+repository), installed exactly as the README says: `uv venv --python 3.12`, `uv pip install -r
+requirements-qwen4.txt`, `scripts/build_native.sh` (three helpers built). `models` is a symlink to the
+already-prepared model folder. Then `prepare_qwen4.py verify` (72 files, 0 problems, 36.4 s), `smoke.sh ci3` and
+`rt.sh rt-ci3`, both from the clone. Raw: `raw/ci3`, `raw/rt-ci3` (paths replaced by `<clone>`).
+- Smoke ci3: loaded in 8.3 s (gear R, MTP head). All four replies are character-for-character equal to s3's.
+  - The repeat now restores on slot 0 at 45 (cached 45, prefill 0.18 s). In s3 the old server prefilled it fresh on
+    slot 1.
+  - The Anthropic request also restores on slot 0 at 45.
+  - The first request was slow again, as in ci1: prefill 4.09 s for 50 tokens and decode 57.6 tok/s. That is two of
+    two fresh environments; the cause is still untested.
+- Retry test rt-ci3: every request got the same slot, path and cached count as rt1, and all seven replies equal
+  rt1's (T2 = T1, T5 = T3, T7 = T6 with reasoning).
+  - Times: T1 prefill 0.40 s, 79.9 tok/s. T2 0.08 s, 83.4 tok/s. T6 99.8 tok/s with the head. T7 77.9 tok/s plain.
+- Swap-outs 43,756 at the start and end of both server runs. The counter had moved from 43,740 to 43,756 between
+  r3-v001 and ci3, while no model process ran (the install and dropcache ran then); not attributed. Least available
+  memory 2.8 / 2.5 GB. No server left running.

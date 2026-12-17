@@ -54,7 +54,8 @@ Raw data, scripts and the plan written before the runs: `bench/2026-12-17-rel-v0
   The conversion was rerun separately from another fresh clone on the existing download (all steps succeeded; the
   manifest check differed only in one recorded source path, caused by the test's symlink). The download itself and
   the server on freshly converted files are untested.
-- The first request after a fresh install is slow (4.2 s prefill for 50 tokens, 58 tok/s); later requests are not.
+- The first request after a fresh install is slow (4.1-4.2 s prefill for 50 tokens, 58 tok/s, in both fresh
+  installs); later requests are not.
 
 ## Research notebook
 

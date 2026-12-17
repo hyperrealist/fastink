@@ -209,13 +209,14 @@ such. "Exact" never means equal to the unquantized model: the weights are the 4-
   experts from the SSD (reads, not writes).
 - **The thinking default differs between endpoints** (see Run).
 - **The install test did not repeat the download.** A fresh clone with a new environment installed, built and passed
-  the smoke test with the same replies, using prepared model files. A second fresh clone then reran the four
+  the smoke and retry tests with the same replies, using prepared model files (twice: on the release candidate, and
+  on the release's code at e2e6ea1 in this repository). A second fresh clone then reran the four
   conversion steps on the existing download (all succeeded; the interleaved table matched in all 160,003,584 rows,
   2,048 sampled expert records matched). Its manifest check passed 70 of 72 files: the 2 were one recorded source
   path, which pointed through the test's symlink to the download. The server was not run on those converted files,
   and a download from scratch into `models/` is untested.
-- **The first request after a fresh install is slow** (4.2 s to prefill 50 tokens, 58 tok/s, against 0.4 s and
-  78-85 tok/s afterwards). We guess a cold Metal shader cache; not tested.
+- **The first request after a fresh install is slow** (4.1-4.2 s to prefill 50 tokens, 58 tok/s, against 0.4 s and
+  78-85 tok/s afterwards; seen in both fresh installs). We guess a cold Metal shader cache; not tested.
 - **Docstrings cite bench folders that are not all published yet.** The release's own runs are; earlier runs will
   follow with the research notebook.
 
