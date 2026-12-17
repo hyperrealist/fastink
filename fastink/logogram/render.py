@@ -1,4 +1,6 @@
-"""fingerprint document -> SVG text. No model, GPU or engine; standard library only."""
+"""fingerprint document -> SVG text in the smoke look. No model, GPU or engine; standard library only.
+
+The glass look (the default, PNG) is glass.render."""
 from . import fingerprint, mapping, svg
 
 

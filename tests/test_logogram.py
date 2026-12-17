@@ -1,11 +1,15 @@
-"""Logogram tests: determinism and data integrity. Standard library only, no model or GPU.
+"""Logogram tests: determinism and data integrity. No model or GPU.
 
     python3 -m unittest discover -s tests -v          (from the repository root, Python 3.9+)
 
-FASTINK_ALT_PYTHON=/path/to/another/python also renders the example under that interpreter and compares bytes.
+The smoke (SVG) tests need only the standard library; the glass (PNG) tests need numpy, scipy and Pillow and are
+skipped without them. FASTINK_ALT_PYTHON=/path/to/another/python also renders the example SVG under that interpreter
+and compares bytes.
 """
 import copy
 import hashlib
+import importlib.util
+import io
 import json
 import math
 import os
@@ -13,16 +17,19 @@ import random
 import struct
 import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from fastink.logogram import RENDERER_VERSION, fingerprint as F, render as R  # noqa: E402
+from fastink.logogram import SMOKE_VERSION, fingerprint as F, render as R  # noqa: E402
 
 EXAMPLE = os.path.join(ROOT, "docs", "logogram", "example-fingerprint.json")
-# sha256 of render(example, token 0, light) per renderer version. A change here is a change of the artwork: bump
-# RENDERER_VERSION and add the value (and update the example SVGs in docs/logogram/).
+EXAMPLE_PNG = {t: os.path.join(ROOT, "docs", "logogram", f"example-{t}.png") for t in ("light", "dark")}
+HAVE_GLASS = all(importlib.util.find_spec(m) is not None for m in ("numpy", "scipy", "PIL"))
+# sha256 of the smoke SVG render(example, token 0, light) per SMOKE_VERSION. A change here is a change of the artwork:
+# bump SMOKE_VERSION and add the value (and update the example SVGs in docs/logogram/).
 GOLDEN = {("0.1.0", 0, "light"): "b95c51f9584d5b553e8d749ed312d03aa8071dedb781c55c4b817a8ff76b4ed6",
           ("0.2.0", 0, "light"): "ec6e79f86be874aa7c334196d6b5727521a9dfe042755f94b7f39cc4975c79c0"}
 
@@ -104,11 +111,11 @@ class Determinism(unittest.TestCase):
 
     def test_golden_example(self):
         d = example()
-        key = (RENDERER_VERSION, 0, "light")
+        key = (SMOKE_VERSION, 0, "light")
         if key not in GOLDEN:
-            self.skipTest(f"no golden hash for renderer {RENDERER_VERSION}")
+            self.skipTest(f"no golden hash for renderer {SMOKE_VERSION}")
         self.assertEqual(sha(R.render(d, 0, "light")), GOLDEN[key],
-                         "the artwork changed: bump RENDERER_VERSION and update GOLDEN and docs/logogram/")
+                         "the artwork changed: bump SMOKE_VERSION and update GOLDEN and docs/logogram/")
 
     def test_alt_python(self):
         alt = os.environ.get("FASTINK_ALT_PYTHON")
@@ -303,7 +310,7 @@ class Privacy(unittest.TestCase):
 class Isolation(unittest.TestCase):
     def test_renderer_imports_nothing_heavy(self):
         code = ("import sys; sys.path.insert(0, sys.argv[1]); "
-                "from fastink.logogram import render, cli, fingerprint; "
+                "from fastink.logogram import render, cli, fingerprint, glass; "
                 "bad = [m for m in ('mlx', 'numpy', 'fastq4', 'mlx_vlm', 'transformers') if m in sys.modules]; "
                 "print(','.join(bad))")
         out = subprocess.run([sys.executable, "-c", code, ROOT], capture_output=True, text=True, check=True,
@@ -321,6 +328,119 @@ class Isolation(unittest.TestCase):
                     self.fail(f"{name} uses math.{node.attr}")
                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "sum":
                     self.fail(f"{name} uses sum() (its float rounding changed in Python 3.12)")
+
+
+def png_chunks(data):
+    """[(type, payload)] of a PNG file."""
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    out, i = [], 8
+    while i < len(data):
+        n = struct.unpack(">I", data[i:i + 4])[0]
+        out.append((data[i + 4:i + 8].decode("ascii"), data[i + 8:i + 8 + n]))
+        i += 12 + n
+    return out
+
+
+@unittest.skipUnless(HAVE_GLASS, "the glass look needs numpy, scipy and Pillow")
+class Glass(unittest.TestCase):
+    """The default look. Each drawing is made at 960 px or more (about 1-2 s), so the tests draw few."""
+
+    @classmethod
+    def setUpClass(cls):
+        import numpy as np
+        from PIL import Image
+        from fastink.logogram import glass as G
+        cls.np, cls.Image, cls.G = np, Image, G
+
+    def decode(self, png):
+        return self.np.asarray(self.Image.open(io.BytesIO(png)))
+
+    def test_example_matches_reference(self):
+        """Token 0 at 1200 px against docs/logogram/example-light.png. With the same numpy and scipy the pixels are
+        identical; other versions moved at most 1 level on 0.001 % of the pixels (numpy 2.3.5 and scipy 1.17.0 vs
+        2.5.5 and 1.18.1, measured at 2400 px), so this allows 2 levels on 0.1 %."""
+        if not os.path.exists(EXAMPLE_PNG["light"]):
+            self.skipTest("no example PNG")
+        got = self.decode(self.G.render(example(), 0, "light", 1200)).astype(int)
+        ref = self.np.asarray(self.Image.open(EXAMPLE_PNG["light"])).astype(int)
+        self.assertEqual(got.shape, ref.shape)
+        diff = abs(got - ref)
+        self.assertLessEqual(int(diff.max()), 2, "the artwork changed: bump GLASS_VERSION and the example PNGs")
+        self.assertLessEqual(float((diff > 0).mean()), 0.001)
+
+    def test_dark_example_is_the_light_one_inverted(self):
+        if not all(os.path.exists(p) for p in EXAMPLE_PNG.values()):
+            self.skipTest("no example PNGs")
+        light, dark = (self.np.asarray(self.Image.open(EXAMPLE_PNG[t])).astype(int) for t in ("light", "dark"))
+        self.assertTrue((dark == 255 - light).all())
+
+    def test_themes(self):
+        np, G = self.np, self.G
+        a = np.arange(256, dtype=np.uint8).reshape(16, 16)
+        self.assertTrue((np.asarray(G.image(a, "light")) == 255 - a).all())
+        self.assertTrue((np.asarray(G.image(a, "dark")) == a).all())
+        for theme, ink in (("light", 0), ("dark", 255)):
+            la = np.asarray(G.image(a, theme, transparent=True))
+            self.assertTrue((la[:, :, 0] == ink).all() and (la[:, :, 1] == a).all(), theme)
+        with self.assertRaises(ValueError):
+            G.image(a, "sepia")
+
+    def test_repeat_identical_routing_and_variant_change_it(self):
+        G = self.G
+        data, ne = G.layers(synthetic(40, 256, 8, tokens=1))
+        a = G.alpha(data, size=96, num_experts=ne)
+        self.assertTrue((G.alpha(data, size=96, num_experts=ne) == a).all())
+        changed = [list(layer) for layer in data]
+        used = {e for e, _ in changed[5]}
+        e, w = changed[5][-1]
+        changed[5][-1] = (next(x for x in range(ne) if x not in used), w)
+        self.assertFalse((G.alpha(changed, size=96, num_experts=ne) == a).all())
+        self.assertFalse((G.alpha(data, size=96, variant=1, num_experts=ne) == a).all())
+
+    def test_other_model_shapes(self):
+        for shape in ((24, 64, 4), (2, 8, 2)):
+            png = self.G.render(synthetic(*shape, tokens=1), size=96)
+            self.assertEqual(self.decode(png).shape, (96, 96), shape)
+
+    def test_png_holds_no_text_but_the_comment(self):
+        G, d = self.G, synthetic()
+        png = G.render(d, size=96)
+        for needle in (b"SECRET", b"tok0", b"1000"):
+            self.assertNotIn(needle, png)
+        chunks = png_chunks(png)
+        text = [(t, p) for t, p in chunks if t in ("tEXt", "iTXt", "zTXt", "eXIf", "tIME")]
+        self.assertEqual(text, [("tEXt", b"Comment\x00" + G.comment(d).encode())])
+        self.assertIn(F.glyph_input(d)["seed"], G.comment(d))
+        bare = G.png(G.image(self.decode(png) * 0), None)
+        self.assertEqual([t for t, _ in png_chunks(bare) if t in ("tEXt", "iTXt", "zTXt", "eXIf", "tIME")], [])
+
+    def test_redacted_draws_the_same(self):
+        d = synthetic()
+        self.assertEqual(self.G.layers(F.redact(d)), self.G.layers(d))
+
+    def test_size_range(self):
+        data, ne = self.G.layers(synthetic(tokens=1))
+        for size in (63, 4097):
+            with self.assertRaises(self.G.GlassError):
+                self.G.alpha(data, size=size, num_experts=ne)
+
+    def test_cli(self):
+        if not os.path.exists(EXAMPLE):
+            self.skipTest("no example")
+        from fastink.logogram import cli
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "x.png")
+            self.assertEqual(cli.main(["--from", EXAMPLE, "-o", out, "--size", "96", "--theme", "both"]), 0)
+            light, dark = (self.np.asarray(self.Image.open(os.path.join(tmp, f"x-{t}.png"))).astype(int)
+                           for t in ("light", "dark"))
+            self.assertTrue((dark == 255 - light).all())
+            svg = os.path.join(tmp, "y.svg")
+            self.assertEqual(cli.main(["--from", EXAMPLE, "-o", svg, "--style", "smoke"]), 0)
+            with open(svg, encoding="utf-8") as f:
+                self.assertTrue(f.read().startswith("<svg"))
+            for bad in (["-o", svg], ["-o", out, "--png"], ["-o", svg, "--style", "smoke", "--variant", "1"]):
+                with self.assertRaises(SystemExit):
+                    cli.main(["--from", EXAMPLE] + bad)
 
 
 if __name__ == "__main__":

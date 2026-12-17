@@ -31,7 +31,7 @@ Every random choice comes from rng.Rng seeded with the token's routing seed (dim
 renderer version. The turbulence that svg.py applies to the ink and smoke is the medium: seeded by the routing seed,
 but it carries no data.
 """
-from . import RENDERER_VERSION
+from . import SMOKE_VERSION
 from . import dmath as M
 from .rng import Rng
 
@@ -109,7 +109,7 @@ def _walk(p0, d0, length, steps, turn):
 
 def build(g):
     NL, NE, K = g["num_layers"], g["num_experts"], g["top_k"]
-    root = Rng(b"fastink-logogram/" + RENDERER_VERSION.encode() + b"/" + g["seed"].encode())
+    root = Rng(b"fastink-logogram/" + SMOKE_VERSION.encode() + b"/" + g["seed"].encode())
     th0, th1 = P["gap_deg"] / 2, 360.0 - P["gap_deg"] / 2
     sec = (th1 - th0) / NL
     lnK = M.log(K)
@@ -259,5 +259,5 @@ def build(g):
             billows.append({"c": _polar(rc_at(deg) + off, deg),
                             "r": (0.35 + 0.9 * m) * (0.45 * thick + 0.010) * rb.uniform(0.6, 1.4)})
 
-    return {"renderer_version": RENDERER_VERSION, "seed": g["seed"], "token_index": g["token_index"],
+    return {"renderer_version": SMOKE_VERSION, "seed": g["seed"], "token_index": g["token_index"],
             "band": band, "thread": thread, "strokes": strokes, "billows": billows}

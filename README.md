@@ -222,10 +222,11 @@ such. "Exact" never means equal to the unquantized model: the weights are the 4-
 
 ## Logogram
 
-`bin/fastink logogram "What is intelligence?" -o logo.svg` runs one prompt and draws the expert routing of the first
-generated token (40 layers × top-8 of 256 experts) as a circular ink glyph; `--from fingerprint.json` redraws a saved
-capture without the model. The SVG holds no prompt text. How to read it, the fingerprint format and the
-determinism rules: [docs/logogram.md](docs/logogram.md).
+`bin/fastink logogram "What is intelligence?" -o logo.png` runs one prompt and draws the expert routing of the first
+generated token (40 layers × top-8 of 256 experts) as a circular ink glyph on backlit glass (PNG; numpy, scipy and
+Pillow); `--from fingerprint.json` redraws a saved capture without the model, and `--style smoke -o logo.svg` draws
+it as a vector image with the standard library alone. Neither file holds prompt text. How to read it, the
+fingerprint format and the determinism rules: [docs/logogram.md](docs/logogram.md).
 
 ## Research notebook
 

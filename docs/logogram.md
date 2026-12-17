@@ -1,19 +1,22 @@
 # Logogram
 
-A circular ink glyph drawn from one real forward pass of the model: black ink dispersing like smoke in water, on
-white. Where the ink sits, how heavy it is, its hooks and its split brush tips come from what the routers chose for
-one generated token. The swirl of the smoke is procedural noise: seeded by that token's routing, but it carries no
-data of its own.
+A circular ink glyph drawn from one real forward pass of the model: ink laid on backlit glass, rolling up into
+eddies. Where the stroke runs, how it swells and where it curls come from what the routers chose for one generated
+token. The grain of the ink is procedural noise: seeded by that token's routing, but it carries no data of its own.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="logogram/example-dark.svg">
-  <img alt="fastink logogram of the first generated token" src="logogram/example-light.svg" width="360">
+  <source media="(prefers-color-scheme: dark)" srcset="logogram/example-dark.png">
+  <img alt="fastink logogram of the first generated token" src="logogram/example-light.png" width="360">
 </picture>
 
 ```
-bin/fastink logogram "What is intelligence?" -o logo.svg              # run the model, then draw
-bin/fastink logogram --from fingerprint.json -o logo.svg              # draw a saved fingerprint (no model)
+bin/fastink logogram "What is intelligence?" -o logo.png              # run the model, then draw
+bin/fastink logogram --from fingerprint.json -o logo.png              # draw a saved fingerprint (no model)
+bin/fastink logogram --from fingerprint.json --style smoke -o logo.svg   # the vector look
 ```
+
+There are two looks of the same data. **Glass** (the default) is a PNG made with numpy, scipy and Pillow. **Smoke**
+is an SVG made with the standard library alone (described [below](#the-smoke-look-svg)).
 
 ## What you are looking at
 
@@ -22,39 +25,41 @@ token's hidden state goes through the top 8, mixed by their routing weights (plu
 token uses). The logogram draws, for one generated token, what all 40 routers chose in the forward pass that
 produced that token.
 
-- **The ring is the depth of the model.** It starts at the top, just right of a small opening, with layer 0, and
-  runs clockwise to the last layer on the opening's other side. Each layer owns an equal arc (sector).
+- **The ring is the depth of the model.** It starts just left of the seam at the top with layer 0 and runs
+  counterclockwise to the last layer on the seam's other side. Each layer owns an equal arc (sector).
 - **Position along the arc is the expert.** Inside a layer's sector, expert *e* of 256 sits at (*e* + 0.5) / 256 of
   the way. The same expert in two layers is a different expert (each layer has its own 256), so positions compare
   within a sector, not across sectors.
-- **Weight is ink.** A routing weight is turned into its excess over a uniform split, s = (w · k − 1) / (k − 1),
-  relative to the token's strongest choice anywhere in the model. Every selected expert beads the ring at its angle
-  (visible where the ring is thin); the strongest grow hooks that curl outward like fiddleheads, longer, thicker and
-  tighter with more weight. The direction of curl comes from the expert id's parity.
-- **The ends split into brush tips.** At the start, one tip per expert of layer 0 above uniform weight (w > 1/k, 1 to
-  4 tips); at the end, the same for the last layer (2 to 5 tips).
-- **Ring thickness is signal size.** The ring goes from a hairline to a heavy mass: the outer edge follows the size
-  of what each MoE block adds to the residual stream (L2 norm of its output), the inner edge the size of what it
-  reads (L2 norm of its input), both on a log scale over the token's own range. Where the ring is heavy it dissolves
-  into smoke around a crisp thread; where it is thin only the thread shows. The ring is drawn uniform when a
-  fingerprint has no norms.
-- **Smoke is router uncertainty.** Router entropy over all 256 experts, scaled to the token's own range, sets how
-  much ink billows off the ring at each layer; the evenness of the 8 weights (top-k entropy / ln 8) carries it
-  farther out.
+- **Every selected expert rolls the ink into an eddy** at its position: outside the stroke for odd expert ids,
+  inside for even ones, larger with more weight (radius 3 + 93 *w*, scaled by the local stroke width, capped). The
+  weakest are applied first and the strongest last. How far from the stroke an eddy sits and which way and how hard
+  it spins come from the seeded generator. Eddies are left out near the seam (layers 0 and 39, and the ends of
+  layers 1 and 38).
+- **The stroke swells with concentrated routing.** Two smoothed profiles of the weights run around the ring:
+  *load*, the sum of squared weights (high where a layer puts its weight on few experts), smoothed over about
+  0.7 of a layer and scaled to mean 1, and *fine*, the sum of weights, smoothed over about a seventh of a layer.
+  The stroke width is a fixed hand-drawn envelope × load^1.45 × (0.87 + 0.33 · fine); the radius moves a little
+  with both.
+- **The grain is the routing's signature.** The turbulence at several scales, the eddy offsets and spins come from
+  one generator seeded with the sha256 of every expert id and weight of the token (and `--variant`, default 0).
 
-The heavy half of the ring is mostly the model, not the token: in the example's 32 tokens, each token's
-ring-thickness profile (log output norm over the token's range) correlates 0.95 to 0.98 with their mean, and the
-last layers are the heaviest. Tokens differ mostly in hooks, tips, beads and smoke.
+Fixed artistic choices, the same for every token: the width envelope, six large swirls, the forked nib where the
+stroke starts, the striations, the veil and the haze, and the seam at the top.
 
-How it is drawn: the ring body and the billows are blurred a little and carried along three curl-noise velocity
-fields (divergence-free noise, so the ink swirls without thinning out) by repeated small displacements, with a
-slight blur every few steps; two transfer tables turn the result into a dark core and a translucent grey veil with
-curly edges. The thread, tips and hooks are drawn on top as crisp ink with roughened edges. All of it is SVG
-filters (`feTurbulence`, `feDisplacementMap`, `feGaussianBlur`, `feComponentTransfer`), so the look needs a renderer
-with full filter support: browsers draw it (it was tuned and checked in Firefox; other browsers implement the same
-primitives but were not checked), while macOS Quick Look (CoreSVG) ignores the filters and shows flat grey dots, and
-cairosvg lacks most of them. `--no-filters` writes a flat version
-without smoke for such viewers.
+The overall swell of the stroke is mostly the envelope, not the token: over the example's 32 tokens, each token's
+stroke width correlates 0.94 (median; 0.85 to 0.97) with the envelope alone, and the envelope accounts for about
+95 % of the variance of log width (median over tokens; 84 % at the least). The routing moves the width by about
+20 % along the ring and 15 % between tokens at the same place (one standard deviation of log width). Tokens differ
+mostly in their eddies and grain.
+
+How it is drawn: a 1200-unit square is sampled through a coordinate map that is warped in stages (noise fields at
+several scales, then one local rotation per selected expert, then the six swirls, then coarse noise); at each stage
+the stroke is laid down again as optical density (a core across the stroke, the forked nib, striations), so early
+stages stay crisp and late ones billow. A veil and two blurred hazes are added, density becomes coverage as
+1 − exp(−Σ), the edges of the frame fade, and the result is resampled (Lanczos) to the output size. The drawing is
+made at max(960, size) pixels. The look is the FastInk Glass prototype (`glass.py`), ported with its arithmetic
+unchanged: the port gives the prototype's pixels exactly for all 32 example tokens at 400 px and for token 0 at
+1200 and 2400 px.
 
 ## Which forward pass
 
@@ -67,7 +72,7 @@ not drawn. Token *i* > 0 comes from the pass over position 26 + *i*, whose input
 
 ## Fingerprint format (fastink-fingerprint, version 1)
 
-JSON, model-independent: the renderer needs only
+JSON, model-independent: the renderers need only
 
 ```json
 {
@@ -115,26 +120,62 @@ passes are read from the engine's own router; multi-row prefill passes go throug
 the expert ids are read at the expert dispatch and the weights recomputed with the block's own ops from the
 captured logits. The capture needs the all-resident gear (about 25 GB free); it stops with a message otherwise.
 
+## The smoke look (SVG)
+
+`--style smoke` draws the same routing as an SVG of black ink dispersing like smoke in water, with the standard
+library alone. It reads the same data differently:
+
+- The ring runs **clockwise** from just right of a small opening at the top; expert positions inside a sector are
+  the same as in glass.
+- Weight is ink: every selected expert beads the ring, and the strongest (by excess over a uniform split,
+  relative to the token's strongest choice) grow hooks that curl outward like fiddleheads; the direction of curl
+  comes from the expert id's parity. The ends split into brush tips, one per expert of the first (or last) layer
+  above uniform weight.
+- Ring thickness is signal size: the outer edge follows the L2 norm of each MoE block's output, the inner edge
+  that of its input, both on a log scale over the token's own range (uniform when a fingerprint has no norms).
+  These profiles correlate 0.95 to 0.98 with their mean over the example's 32 tokens, so this too is mostly a
+  trait of the model.
+- Smoke is router uncertainty: router entropy over all 256 experts sets how much ink billows off the ring, and
+  the evenness of the top-k weights carries it farther out.
+
+It is drawn with SVG filters (`feTurbulence`, `feDisplacementMap`, `feGaussianBlur`, `feComponentTransfer`): the
+ring and billows are carried along three curl-noise fields by repeated small displacements, and the crisp thread,
+tips and hooks are drawn on top. The look needs a renderer with full filter support: browsers draw it (it was tuned
+and checked in Firefox), while macOS Quick Look (CoreSVG) ignores the filters and cairosvg lacks most of them.
+`--no-filters` writes a flat version for such viewers; `--png` asks headless Firefox or Chrome for a PNG.
+
 ## Determinism
 
-Identical fingerprint data and renderer version give identical SVG bytes, on any platform and Python 3.9 or later:
-every procedural choice comes from a splitmix64 generator seeded with
-sha256(`fastink-logogram/<renderer version>/<routing seed>`), the noise seeds in the SVG filters are taken from the
-routing seed, the render path uses pure-Python sin, cos, exp, log
-and powers instead of the platform's maths library, and sums use `math.fsum`. The routing seed is the sha256 of the
-dimensions and the token's experts and weights only. Entropies and norms move continuous parameters (branching,
-dispersion, ring width) but never the random choices, so two captures of the same computation draw the same glyph
-even when an entropy was summed in another order and differs in its last bit (checked: the example and an earlier capture of the same prompt by a separate script,
-whose entropies differ in the last bit, give the same SVG bytes for every token). Changing `mapping.py` (the artistic
-interpretation) changes the artwork, so it bumps `RENDERER_VERSION` and the golden hash in the tests. PNG files
-depend on the renderer (noise, anti-aliasing, blur) and are not byte-reproducible; the SVG is the artwork.
+**Glass.** The same fingerprint data, `--variant`, size and versions of numpy, scipy and Pillow give the same
+pixels; random choices come from numpy's PCG64 generator seeded with the sha256 of the variant and the token's
+expert ids and weights; nothing else in the document (entropies, norms, logits) reaches the drawing apart from the
+model's dimensions.
+Across library versions the pixels can move a little: the prototype's 2400 px export (numpy 2.3.5, scipy 1.17.0)
+and a render with numpy 2.5.5 and scipy 1.18.1 differ by at most 1 level on 0.001 % of the pixels. The tests
+compare against `logogram/example-light.png` with a tolerance of 2 levels on 0.1 % of the pixels. The versions
+pinned in `requirements-qwen4.txt` are the reference. Cost on an M1 Max: about 2 s and 240 MB of memory at
+1200 px (the default), about 6.5 s and 0.84 GB at 2400 px.
+
+**Smoke.** Identical fingerprint data and `SMOKE_VERSION` give identical SVG bytes, on any platform and Python 3.9
+or later: every procedural choice comes from a splitmix64 generator seeded with
+sha256(`fastink-logogram/<smoke version>/<routing seed>`), the noise seeds in the SVG filters are taken from the
+routing seed, the render path uses pure-Python sin, cos, exp, log and powers instead of the platform's maths
+library, and sums use `math.fsum`. The routing seed is the sha256 of the dimensions and the token's experts and
+weights only. Entropies and norms move continuous parameters but never the random choices, so two captures of the
+same computation draw the same glyph even when an entropy was summed in another order and differs in its last bit
+(checked: the example and an earlier capture of the same prompt by a separate script give the same SVG bytes for
+every token). A PNG made from the SVG depends on the browser and is not byte-reproducible; the SVG is the artwork.
+
+A change of a look bumps its version (`GLASS_VERSION`, `SMOKE_VERSION` in `fastink/logogram/__init__.py`) and its
+reference in the tests (the example PNG, or the golden SVG hash).
 
 ## Privacy
 
-The SVG contains no prompt, no generated text, no token ids and no model or machine details; unless `--bare`, one
-comment names the renderer version, the token index and the routing seed. A saved fingerprint (`--fingerprint-out`) does contain the
-prompt and the generated text; `--redact` removes them (and token ids, pieces and prompt routing) and keeps
-everything the drawing needs, so a redacted fingerprint draws the same glyph and keeps the same `routing_sha256`.
+Neither file holds a prompt, generated text, token ids or model or machine details. Unless `--bare`, each holds one
+comment (a PNG `tEXt` chunk named `Comment`, or an SVG comment) with the look and its version, the token index and
+the routing seed. A saved fingerprint (`--fingerprint-out`) does contain the prompt and the generated text;
+`--redact` removes them (and token ids, pieces and prompt routing) and keeps everything the drawing needs, so a
+redacted fingerprint draws the same glyph and keeps the same `routing_sha256`.
 
 The shape itself is a function of the routing, and routing is a function of the prompt. Anyone with the model can
 run a guessed prompt and compare glyphs, so a logogram of a secret prompt can confirm a guess. Don't publish one
@@ -143,28 +184,29 @@ for a prompt that must stay secret.
 ## Options
 
 ```
-bin/fastink logogram [PROMPT | --from FILE] -o OUT.svg
+bin/fastink logogram [PROMPT | --from FILE] -o OUT.png
+    --style glass|smoke     glass: PNG (default); smoke: SVG (-o OUT.svg)
     --token N               which generated token to draw (default 0)
-    --theme light|dark|both dark ink for light backgrounds / light ink for dark / both (OUT-light.svg, OUT-dark.svg)
-    --size PX               width and height (default 1024)
-    --png                   also write PNGs with headless Firefox or Chrome (then resvg or rsvg-convert, unchecked)
-    --transparent           no background rectangle (the PNG of a browser still has a white page behind it)
-    --bare                  no comment in the SVG
-    --no-filters            no smoke: flat ink for viewers without SVG filter support
+    --theme light|dark|both dark ink on light / light ink on dark / both (OUT-light, OUT-dark)
+    --size PX               glass: pixels (default 1200, 64-4096); smoke: width and height (default 1024)
+    --variant N             glass: another grain and eddy spin for the same routing (default 0)
+    --transparent           no background (glass: the ink density is the alpha channel)
+    --bare                  no comment in the file
+    --png                   smoke: also write PNGs with headless Firefox or Chrome
+    --no-filters            smoke: flat ink for viewers without SVG filter support
     --fingerprint-out FILE  save the captured document     --redact   remove prompt and generated text from it
     --tokens N              tokens to generate and record (default 32)
     --logits first|all|none which tokens keep all router logits (default first)
     --model DIR             prepared model (default models/qwen4-ext-il)
 ```
 
-Rendering needs only Python 3.9+ (no packages). Capturing needs the Qwen4 environment and model from the README;
-`bin/fastink` runs through `scripts/q4_run.py` when `.venv-qwen4` exists. Tests:
-`python3 -m unittest discover -s tests`.
+Glass needs numpy, scipy and Pillow (in `requirements-qwen4.txt`, or `pip install numpy scipy pillow`); smoke needs
+only Python 3.9+. Capturing needs the Qwen4 environment and model from the README; `bin/fastink` runs through
+`scripts/q4_run.py` when `.venv-qwen4` exists. Tests: `python3 -m unittest discover -s tests` (the glass tests are
+skipped when the packages are missing).
 
 ## Changing the look
 
-`mapping.py` is the whole artistic interpretation: it turns one token's routing into plain primitives (ring band,
-crisp thread, tapered strokes for tips and hooks, billows that feed the smoke), and `svg.py` writes them with the
-smoke and ink filters. Data collection and the format don't
-change when the look does; any renderer that reads `fastink-fingerprint` version 1 can draw the same data
-differently.
+`glass.py` is the whole glass look, and `mapping.py` (the artistic interpretation) with `svg.py` is the whole smoke
+look. Data collection and the format don't change when a look does; any renderer that reads `fastink-fingerprint`
+version 1 can draw the same data differently.
