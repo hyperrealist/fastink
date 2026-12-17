@@ -1,0 +1,3 @@
+dropcache: 138994 files, 9.7 GB mapped, 6.8 s
+16:02:20 available 23.8 GB; Now drawing from 'AC Power'; disk free 56 GB
+under 25.2 GB available: not starting

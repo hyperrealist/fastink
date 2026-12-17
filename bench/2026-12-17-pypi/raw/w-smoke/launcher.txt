@@ -1,0 +1,11 @@
+dropcache: 139000 files, 9.7 GB mapped, 7.1 s
+dropcache (models, EXTRA_DROP: 3 paths): 68292 files, 176.9 GB mapped, 3.6 s
+16:04:20 available 25.7 GB; Now drawing from 'AC Power'; disk free 56 GB
+16:04:22 start; swapouts Swapouts:                                      43756.
+16:09:31 
+process: 
+client rc 1
+server stopped
+16:09:31 end; swapouts Swapouts:                                      43756.
+SMOKE memory: peak wired 1.8 GB (start 1.8), peak engine RSS 0.1 GB, min avail 25.6 GB, swap 0.34 -> max 0.34 GB
+written since start (checkout, models, FASTINK_HOME):

@@ -1,0 +1,12 @@
+dropcache: 139288 files, 9.7 GB mapped, 6.8 s
+dropcache (models, EXTRA_DROP: 3 paths): 83180 files, 177.7 GB mapped, 4.9 s
+16:12:38 available 25.4 GB; Now drawing from 'AC Power'; disk free 56 GB
+16:12:40 start; swapouts Swapouts:                                      43756.
+16:12:54 loaded in 8.3 s: R, MTP head; elastic; MLX active 19.54 GiB; start: {'avail': 23468032000, 'reserve': 1610612736, 'transient': 1849990160, 'r_needs': 21579996176} serving qwen4-ext-il on http://127.0.0.1:8091/v1 (OpenAI) and /v1/messages (Anthropic) 
+process: 71397 <scratch>/wheelenv2/bin/python <scratch>/wheelenv2/bin/fastin
+client rc 0
+server stopped
+16:13:04 end; swapouts Swapouts:                                      43756.
+SMOKE memory: peak wired 24.2 GB (start 1.8), peak engine RSS 20.7 GB, min avail 3.0 GB, swap 0.34 -> max 0.34 GB
+written since start (checkout, models, FASTINK_HOME):
+  <scratch>/home2/.fastink/cache/native/_rowread-c246dc4045c2a1c8.dylib

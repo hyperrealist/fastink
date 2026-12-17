@@ -138,10 +138,12 @@ After `w2-retry`, run.sh printed "SERVER STILL RUNNING" and listed `pgrep -f fas
 ## Results (2026-12-17, 15:51-16:17 UTC, M1 Max 32 GB, on AC power)
 
 **Every run, in order.** Raw files are in `raw/`, with paths replaced by `<repo>`, `<models>`, `<scratch>` and `<home>`.
+Each run folder has `launcher.txt` (run.sh's own output: gate reading, swap-out counts, stop check, files written),
+`runlog.txt` (server and client logs), `mem.jsonl` (memwatch) and `client.jsonl` (replies).
 
 1. `verify` (15:51): 72 files, 0 problems, exit code 0, 37 s.
-2. `w-smoke`, first attempt (15:51-16:02): the gate refused at 23.8 GB, so no server started (Amendment 1). Its output
-   was not kept; the second attempt reused the folder.
+2. `w-smoke`, first attempt (15:51-16:02): the gate refused at 23.8 GB, so no server started (Amendment 1). Its
+   launcher output is `raw/w-smoke/launcher-attempt1.txt`; the second attempt reused the folder.
 3. `w-smoke`, second attempt (16:04-16:09), wheel 0f05173: the gate passed at 25.7 GB. The server exited while loading
    with `ImportError: ... tiktoken`, and the client's requests were refused (Amendment 2).
 4. `w2-smoke` (16:12), wheel 578b384: gate 25.4 GB; loaded in 8.3 s with gear R and the MTP head. 4 of 4 replies and 4
@@ -178,8 +180,9 @@ After `w2-retry`, run.sh printed "SERVER STILL RUNNING" and listed `pgrep -f fas
     processes.
   - The macOS Metal shader cache is one folder shared by all environments, so it does not explain the cost on its own.
     The cause is untested.
-- **Decode rates.** The 108- and 400-token replies decoded within 2 % of the reference rates, in both directions. The
-  3- and 7-token replies varied more (23.3-36.9 tok/s, against 29.3 and 58.5), as short replies do.
+- **Decode rates.** The 18 replies of 56 to 400 tokens decoded within -0.9 % to +2.8 % of the reference rates. The
+  3-token reply was -20.5 % (W2) and +25.9 % (C); the 7-token reply -21.9 % (W2) and -0.2 % (C). Rates over a few
+  tokens are noisy.
 
 **Decision.** The fixed wheel and the checkout launcher serve the same replies, on the same slots and paths, as
 v0.0.1, on these 11 requests on this Mac. Wheel 0f05173 must not be published. It never left this machine.

@@ -1,0 +1,11 @@
+dropcache: 139274 files, 9.7 GB mapped, 7.8 s
+dropcache (models, EXTRA_DROP: 3 paths): 83181 files, 177.7 GB mapped, 4.9 s
+16:13:33 available 26.2 GB; Now drawing from 'AC Power'; disk free 56 GB
+16:13:35 start; swapouts Swapouts:                                      43756.
+16:13:45 loaded in 7.4 s: R, MTP head; elastic; MLX active 19.54 GiB; start: {'avail': 24085544960, 'reserve': 1610612736, 'transient': 1849990160, 'r_needs': 21579996176} serving qwen4-ext-il on http://127.0.0.1:8091/v1 (OpenAI) and /v1/messages (Anthropic) 
+client rc 0
+71834 pgrep -f fastink serve --port 8091
+SERVER STILL RUNNING
+16:14:01 end; swapouts Swapouts:                                      43756.
+SMOKE memory: peak wired 24.8 GB (start 1.8), peak engine RSS 20.4 GB, min avail 2.6 GB, swap 0.34 -> max 0.34 GB
+written since start (checkout, models, FASTINK_HOME):
