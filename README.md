@@ -1,5 +1,15 @@
 # fastink
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logogram/hero-dark.png">
+    <img alt="A ring of ink with small eddies: the fastink logogram" src="docs/logogram/hero-light.png" width="300">
+  </picture>
+  <br>
+  <sub>What Qwen4's 40 expert routers chose for the first token of its answer to "What is intelligence?",
+  drawn by <code>bin/fastink logogram</code> (<a href="#logogram">Logogram</a>).</sub>
+</p>
+
 fastink is an ongoing investigation into how much intelligence we can fit into consumer hardware. The engine is one
 outcome of that investigation. The experiments, including the ones that went nowhere, are another: see
 [research/](research/README.md).
@@ -222,11 +232,40 @@ such. "Exact" never means equal to the unquantized model: the weights are the 4-
 
 ## Logogram
 
-`bin/fastink logogram "What is intelligence?" -o logo.png` runs one prompt and draws the expert routing of the first
-generated token (40 layers × top-8 of 256 experts) as a circular ink glyph on backlit glass (PNG; numpy, scipy and
-Pillow); `--from fingerprint.json` redraws a saved capture without the model, and `--style smoke -o logo.svg` draws
-it as a vector image with the standard library alone. Neither file holds prompt text. How to read it, the
-fingerprint format and the determinism rules: [docs/logogram.md](docs/logogram.md).
+For every token it generates, each of the model's 40 layers routes the token through 8 of its 256 experts.
+`bin/fastink logogram` records those choices for one prompt and draws them as ink on backlit glass.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logogram/gallery-dark.png">
+    <img alt="Four rings of ink, one per token, alike in shape and different in their eddies" src="docs/logogram/gallery-light.png" width="800">
+  </picture>
+  <br>
+  <sub>The 1st, 9th, 17th and 25th tokens of the same answer (evenly spaced, not picked for looks).</sub>
+</p>
+
+- **The ring is the model's depth.** Layer 0 starts at the forked nib left of the gap; the last layer ends right
+  of it.
+- **The eddies are the chosen experts**, placed by expert number within their layer's arc and sized by routing
+  weight.
+- **The stroke swells** where a layer puts its weight on few experts.
+- **The grain is seeded by the routing**, so the same choices always give the same picture.
+
+The overall silhouette, heavy on the left and a hairline at the upper right, is a fixed hand-drawn envelope: the
+routing changes the width by about 15-20 % and places the eddies. Tokens of one answer look like relatives; compare
+the eddies, not the outline.
+
+```sh
+bin/fastink logogram "What is intelligence?" -o logo.png                  # run the model, then draw
+bin/fastink logogram --from docs/logogram/example-fingerprint.json -o logo.png   # redraw a capture, no model
+bin/fastink logogram --from fingerprint.json --theme both --transparent -o logo.png
+bin/fastink logogram --from fingerprint.json --style smoke -o logo.svg    # vector look, standard library only
+```
+
+Drawing needs numpy, scipy and Pillow (in `requirements-qwen4.txt`, or `pip install numpy scipy pillow`) and takes
+about 2 s for a 1200-pixel image on the M1 Max. The images hold no prompt or token text; unless `--bare`, a PNG
+carries one comment with the renderer version, the token index and the routing seed (a hash of the routing). How
+to read it, the fingerprint format, determinism and privacy: [docs/logogram.md](docs/logogram.md).
 
 ## Research notebook
 

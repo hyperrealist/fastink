@@ -5,8 +5,8 @@ eddies. Where the stroke runs, how it swells and where it curls come from what t
 token. The grain of the ink is procedural noise: seeded by that token's routing, but it carries no data of its own.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="logogram/example-dark.png">
-  <img alt="fastink logogram of the first generated token" src="logogram/example-light.png" width="360">
+  <source media="(prefers-color-scheme: dark)" srcset="logogram/hero-dark.png">
+  <img alt="fastink logogram of the first generated token" src="logogram/hero-light.png" width="360">
 </picture>
 
 ```
@@ -98,6 +98,11 @@ renormalised softmax of the logits within bfloat16 rounding, and the stored entr
 The example, [`logogram/example-fingerprint.json`](logogram/example-fingerprint.json), was captured with the
 command above (`--tokens 32 --logits first`): 32 tokens, all 256 router logits for token 0, entropies and norms for
 all.
+
+The pictures in this page and in the README are drawn from it: `logogram/example-{light,dark}.png` with
+`--theme both` (the reference for the tests), `logogram/hero-{light,dark}.png` with `--theme both --transparent
+--size 720`, and `logogram/gallery-{light,dark}.png`, tokens 0, 8, 16 and 24 drawn with `--transparent --size 400`
+and placed side by side.
 
 ## How a capture works
 
