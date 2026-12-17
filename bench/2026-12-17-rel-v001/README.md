@@ -171,3 +171,17 @@ l522 against its predictions:
 
 Runs not used: none. s1 did not run (Amendment 1) and is reported above.
 
+### Clean install (ci1, 2026-12-17, after the release-candidate commit)
+
+A fresh `git clone` of the public release branch (commit 12e1f4c) into an empty directory, a new `uv venv` with
+`requirements-qwen4.txt` (mlx 0.32.5, mlx-vlm 0.8.3), `scripts/build_native.sh` (three helpers built), and `models`
+as a symlink to the already-prepared model folder: the download and conversion were not rerun. `prepare_qwen4.py
+verify`: 72 files, 0 problems (36.6 s). Then `smoke.sh ci1` from the clone:
+- Loaded in 8.5 s (gear R, MTP head); all four requests answered; the four replies are character-for-character the
+  same as s3's.
+- The first request was slow: prefill 4.17 s for 50 tokens and decode 57.8 tok/s, against 0.39 s and 79.3 tok/s in
+  s3. The repeat ran 77.9 tok/s, the Anthropic request 84.6. Not tested; our guess is a cold Metal shader cache for
+  the new environment's paths. The 3-token Q2 timed 57.8 tok/s (59.4 in s3); 3 tokens are too few to time, and the
+  79.3-85.0 range above leaves it out.
+- Swap-outs 43,740 -> 43,740; least available memory 2.6 GB.
+

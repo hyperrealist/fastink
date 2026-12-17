@@ -30,7 +30,7 @@ Expert predictor `none` (what you get). Raw data, scripts and the plan written b
 
 | Run | Prompt | Result |
 |---|---|---|
-| Smoke (server, HTTP) | 50 tokens, chat | 108-token reply at 79-85 tok/s; the repeated request and the Anthropic endpoint give the same text (the repeat was prefilled again, see limitations) |
+| Smoke (server, HTTP) | 50 tokens, chat | 108-token reply at 79-85 tok/s (58 tok/s on the first request after a fresh install); the repeated request and the Anthropic endpoint give the same text (the repeat was prefilled again, see limitations) |
 | Exactness 8k | 8,192 tokens | 256/256 log-prob vectors and tokens equal to stock |
 | Exactness 32k | 32,768 tokens | 256/256 log-prob vectors and tokens equal to stock |
 | Long context 128k | 130,997 tokens | gear R with MTP head; passphrase on the first line; time to first token 247.6 s (529 tok/s); decode 62.9 tok/s over 474 tokens; peak footprint 26.2 GB; SSD read 13.3 GB, written 53 KB; no swap |
@@ -97,8 +97,9 @@ curl -s http://127.0.0.1:8080/v1/chat/completions -H 'content-type: application/
 - **Thinking.** On `/v1/chat/completions` a request without `reasoning_effort` gets the chat template's default,
   thinking at high effort. On `/v1/messages` the server's default is no thinking (`--anthropic-effort none`).
   `--max-effort` (default `medium`) caps the effort a request asks for.
-- **Sampling.** `temperature` 0 is greedy. A fresh greedy request decodes with the model's MTP head, which gives the
-  same tokens as plain decoding. Unset parameters take the model's defaults (1.0, top_p 0.95, top_k 20).
+- **Sampling.** `temperature` 0 is greedy. A fresh greedy request decodes with the model's MTP head, which is built
+  to give the same tokens as plain decoding (checked on earlier commits, not on the release candidate; see
+  Exactness). Unset parameters take the model's defaults (1.0, top_p 0.95, top_k 20).
 - **Conversations.** Two cache slots. A request that extends a cached conversation only prefills the new tokens;
   one that shares a prefix rolls back to an in-memory snapshot. Nothing is written to disk.
 - **Security.** Nothing is authenticated; the server listens on 127.0.0.1. See [SECURITY.md](SECURITY.md).
@@ -189,8 +190,11 @@ such. "Exact" never means equal to the unquantized model: the weights are the 4-
 - **Prefill is slow at depth.** The 522k prompt took 23 minutes to prefill in the pool gear, reading 3.8 TB of
   experts from the SSD (reads, not writes).
 - **The thinking default differs between endpoints** (see Run).
-- **The install test reused prepared weights.** A clean checkout and environment were tested, but the four
-  preparation steps were verified against the manifest rather than rerun from a fresh download.
+- **The install test reused prepared weights.** A fresh clone with a new environment installed, built and passed the
+  smoke test with the same replies, but the four preparation steps were verified against the manifest rather than
+  rerun from a fresh download.
+- **The first request after a fresh install is slow** (4.2 s to prefill 50 tokens, 58 tok/s, against 0.4 s and
+  78-85 tok/s afterwards). We guess a cold Metal shader cache; not tested.
 - **Docstrings cite bench folders that are not all published yet.** The release's own runs are; earlier runs will
   follow with the research notebook.
 

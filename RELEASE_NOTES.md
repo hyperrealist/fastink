@@ -42,8 +42,9 @@ Raw data, scripts and the plan written before the runs: `bench/2026-12-17-rel-v0
 - On `/v1/chat/completions`, a request without `reasoning_effort` thinks at high effort (the chat template's
   default); `/v1/messages` defaults to no thinking.
 - Prefill at depth is slow: 4 minutes at 131k, 23 minutes at 522k.
-- The clean-install test reused prepared model files (checked against the manifest) rather than rerunning the
-  download and conversion.
+- The clean-install test (fresh clone, new environment, smoke test with the same replies) reused prepared model files,
+  checked against the manifest, rather than rerunning the download and conversion.
+- The first request after a fresh install is slow (4.2 s prefill for 50 tokens, 58 tok/s); later requests are not.
 
 ## Research notebook
 
