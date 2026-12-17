@@ -159,6 +159,22 @@ class Manifest(unittest.TestCase):
 
 
 @unittest.skipUnless(sys.platform == "darwin" and shutil.which("clang"), "needs macOS and clang")
+class Dependencies(unittest.TestCase):
+    def test_pins_match_lock(self):
+        """Every == pin in pyproject.toml is requirements-qwen4.txt's version; tiktoken is pinned (the model's
+        tokenizer code imports it, and the package installed without it before 0.0.2)."""
+        import tomllib
+        with open(os.path.join(ROOT, "pyproject.toml"), "rb") as f:
+            deps = tomllib.load(f)["project"]["dependencies"]
+        with open(os.path.join(ROOT, "requirements-qwen4.txt")) as f:
+            lock = dict(m.groups() for line in f if (m := re.match(r"\s*([A-Za-z0-9_.\-]+)\s*==\s*(\S+)", line)))
+        norm = lambda n: re.sub(r"[-_.]+", "-", n).lower()
+        lock = {norm(k): v for k, v in lock.items()}
+        pins = {norm(n): v for n, v in (d.split("==") for d in deps if "==" in d)}
+        self.assertIn("tiktoken", pins)
+        self.assertEqual({n: lock.get(n) for n in pins}, pins)
+
+
 class Native(Env):
     def test_installed_cache(self):
         """An installed package builds the C helpers into the cache, named by the source's hash, once."""

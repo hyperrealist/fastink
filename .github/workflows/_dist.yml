@@ -36,6 +36,20 @@ jobs:
           uv venv --python 3.12 "$RUNNER_TEMP/wheel"
           uv pip install --python "$RUNNER_TEMP/wheel/bin/python" dist/*.whl
 
+      - name: Check that the wheel's dependencies install every package of the tested environment
+        # A package missing from pyproject.toml's dependencies (tiktoken, before 0.0.2) only fails at model load.
+        run: |
+          "$RUNNER_TEMP/wheel/bin/python" -I - <<'EOF'
+          import importlib.metadata as md, re
+          norm = lambda n: re.sub(r"[-_.]+", "-", n).lower()
+          have = {norm(d.metadata["Name"]) for d in md.distributions()}
+          want = {norm(m.group(1)) for line in open("requirements-qwen4.txt")
+                  if (m := re.match(r"\s*([A-Za-z0-9_.\-]+)\s*==", line))}
+          missing = sorted(want - have)
+          assert not missing, f"in requirements-qwen4.txt but not installed with the wheel: {missing}"
+          print(f"all {len(want)} packages of requirements-qwen4.txt are installed")
+          EOF
+
       - name: Test the installed command (outside the checkout, so the checkout's packages are not imported)
         working-directory: ${{ runner.temp }}
         run: |

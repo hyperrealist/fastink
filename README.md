@@ -94,8 +94,8 @@ below the planner's 1.5 GiB reserve, without swapping: the reserve is a plan, no
 uv tool install --python 3.12 fastink          # or, in a Python 3.12 environment: pip install fastink
 ```
 
-This installs the `fastink` command. mlx, mlx-metal, mlx-vlm, transformers and tokenizers are pinned to the tested
-versions: fastink replaces parts of mlx-vlm 0.8.3's Qwen4 code at run time and reads its module attributes, so
+This installs the `fastink` command. mlx, mlx-metal, mlx-vlm, transformers, tokenizers and tiktoken are pinned to the
+tested versions: fastink replaces parts of mlx-vlm 0.8.3's Qwen4 code at run time and reads its module attributes, so
 mlx-vlm must be 0.8.3 exactly. To get every other package at its tested version too, constrain the install with the
 release's lock file, `requirements-qwen4.txt` (from this repository at the release's tag):
 

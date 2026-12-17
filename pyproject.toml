@@ -22,8 +22,9 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 # The engine's exactness checks ran against these exact versions of mlx, mlx-vlm and the tokenizer stack (fastq4
-# patches mlx-vlm 0.8.3 at run time), so they are pinned. The rest take the tested version or newer;
-# requirements-qwen4.txt is the full environment the results were measured in (pip install -c it for that).
+# patches mlx-vlm 0.8.3 at run time; the model's own tokenizer code imports tiktoken), so they are pinned. The rest
+# take the tested version or newer; requirements-qwen4.txt is the full environment the results were measured in
+# (pip install -c it for that).
 # mlx-metal has wheels for macOS on Apple Silicon only, which is where fastink runs.
 dependencies = [
     "mlx==0.32.5",
@@ -31,6 +32,7 @@ dependencies = [
     "mlx-vlm==0.8.3",
     "transformers==5.26.0",
     "tokenizers==0.23.3",
+    "tiktoken==0.14.0",
     "huggingface_hub>=2.6.0,<3",
     "numpy>=2.5.5,<3",
     "scipy>=1.18.1",

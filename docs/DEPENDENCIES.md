@@ -1,7 +1,7 @@
 # Dependencies and licenses (v0.0.1)
 
 fastink is MIT-licensed. It ships no third-party packages and no model weights: its PyPI package declares the packages
-it needs (mlx, mlx-metal, mlx-vlm, transformers and tokenizers pinned, the rest with lower bounds),
+it needs (mlx, mlx-metal, mlx-vlm, transformers, tokenizers and tiktoken pinned, the rest with lower bounds),
 `requirements-qwen4.txt` pins the whole tested environment, and the model is downloaded on your machine. The license of
 each pinned package below is read from its installed metadata (`License-Expression`, else its trove classifiers) on
 2026-12-17. Nothing here is legal advice; check the packages' own terms.

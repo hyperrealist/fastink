@@ -25,9 +25,9 @@ fastink prepare verify                      # every file against the release's m
 fastink serve                               # http://127.0.0.1:8080/v1 and /v1/messages
 ```
 
-The model folders go to `~/.fastink/models` (`FASTINK_MODELS` to change it). mlx, mlx-metal, mlx-vlm, transformers
-and tokenizers are pinned to the tested versions; fastink replaces parts of mlx-vlm 0.8.3's Qwen4 code at run time.
-The full tested environment is
+The model folders go to `~/.fastink/models` (`FASTINK_MODELS` to change it). mlx, mlx-metal, mlx-vlm, transformers,
+tokenizers and tiktoken are pinned to the tested versions; fastink replaces parts of mlx-vlm 0.8.3's Qwen4 code at run
+time. The full tested environment is
 [requirements-qwen4.txt](https://github.com/hyperrealist/fastink/blob/main/requirements-qwen4.txt) (`-c` it to install
 with every package at its tested version).
 
