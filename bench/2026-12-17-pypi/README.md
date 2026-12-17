@@ -47,9 +47,9 @@ arms.
 ## Predictions
 
 - **P1.** `verify`: 72 files, 0 problems, in 25-60 s (ci3: 36.4 s).
-- **P2.** In both arms, every reply equals the reference: text, reasoning, finish reason and token counts (`usage` without its
-  `timings`). That is 4 of
-  4 smoke replies and 7 of 7 retry replies, for 22 of 22 in all. Refuted by any difference.
+- **P2.** In both arms, every reply equals the reference: text, reasoning, finish reason and token counts (`usage`
+  without its `timings`). That is 4 of 4 smoke replies and 7 of 7 retry replies, for 22 of 22 in all. Refuted by any
+  difference.
 - **P3.** Every request has the same prompt length, cached count, generated count, slot, path (fresh, restore or live)
   and gear as the reference: 22 of 22.
 - **P4.** The server loads in 5-15 s with "R, MTP head" (ci3: 8.3 s).
@@ -83,7 +83,7 @@ arms.
   with `-c requirements-qwen4.txt`.
 - C fails: the cause is the launcher or the code change.
 
-## Amendment 1 (16:10 UTC, before any server had started)
+## Amendment 1 (16:04 UTC, before any server had started)
 
 The first `w-smoke` attempt (15:51-16:02 UTC) did not start a server. After the cache drop, 23.8 GB was available,
 under the 25.2 GB gate, and run.sh stopped after its 600 s wait. Two causes:
@@ -101,7 +101,7 @@ those three paths. The gate stays at 25.2 GB. The server's loader (`stack.load`)
 loads, so the server starts as it did in the v0.0.1 runs. Nothing else in the plan changes. The failed attempt counts
 as the gate failure that the plan's "Runs not used" allows to repeat once.
 
-## Amendment 2 (16:35 UTC): the wheel lacked tiktoken
+## Amendment 2 (16:12 UTC): the wheel lacked tiktoken
 
 **The run.** The repeated `w-smoke` (16:04-16:09 UTC) passed the gate at 25.7 GB. The server then exited while loading:
 the model's tokenizer code (`tokenization_qwen4.py` in the model folder) imports tiktoken, and the wheel did not declare
@@ -124,17 +124,68 @@ environment (`raw/w2-freeze.txt`), with a new, empty `FASTINK_HOME` scratch fold
 
 `run.sh` now stops waiting for the server once its process has exited.
 
-## Amendment 3 (16:20 UTC): the stop check matched memwatch's pgrep
+## Amendment 3 (16:15 UTC, before the checkout arm): the stop check matched memwatch's pgrep
 
 After `w2-retry`, run.sh printed "SERVER STILL RUNNING" and listed `pgrep -f fastink serve --port 8091`.
 
-- That is memwatch's poll, which uses the same pattern. No server was left: nothing matched a moment later, and memwatch's
-  last sample shows wired memory back at 1.8 GB.
+- That is memwatch's poll, which uses the same pattern. No server was left: nothing matched a moment later, and
+  memwatch's last sample shows wired memory back at 1.8 GB.
 - The stop check in run.sh now lists the server's own command lines (the console script, or `python -m fastink serve`),
   not pgrep's. It also prints how long the stop took.
 - This change affects only reporting, not what runs. `w2-smoke`'s "server stopped" line came from the old check, which
   can only err in the other direction, toward a false "still running".
 
-## Results
+## Results (2026-12-17, 15:51-16:17 UTC, M1 Max 32 GB, on AC power)
 
-(after the runs)
+**Every run, in order.** Raw files are in `raw/`, with paths replaced by `<repo>`, `<models>`, `<scratch>` and `<home>`.
+
+1. `verify` (15:51): 72 files, 0 problems, exit code 0, 37 s.
+2. `w-smoke`, first attempt (15:51-16:02): the gate refused at 23.8 GB, so no server started (Amendment 1). Its output
+   was not kept; the second attempt reused the folder.
+3. `w-smoke`, second attempt (16:04-16:09), wheel 0f05173: the gate passed at 25.7 GB. The server exited while loading
+   with `ImportError: ... tiktoken`, and the client's requests were refused (Amendment 2).
+4. `w2-smoke` (16:12), wheel 578b384: gate 25.4 GB; loaded in 8.3 s with gear R and the MTP head. 4 of 4 replies and 4
+   of 4 routes equal `ci3`'s.
+5. `w2-retry` (16:13): gate 26.2 GB; loaded in 7.4 s. 7 of 7 replies and 7 of 7 routes equal `rt1`'s.
+6. `c-smoke` (16:15): gate 26.6 GB; loaded in 7.9 s. 4 of 4 replies and 4 of 4 routes equal `ci3`'s.
+7. `c-retry` (16:16): gate 26.5 GB; loaded in 7.4 s. 7 of 7 replies and 7 of 7 routes equal `rt1`'s.
+
+**Predictions.**
+
+- **P1 holds:** 72 files, 0 problems, in 37 s.
+- **P2.** For wheel 0f05173 (arm W) it is refuted: the server served no replies, and `w-retry` was not run. For the
+  fixed wheel (W2) and the checkout (C) it holds: 22 of 22 replies equal (text, reasoning, finish reason, token counts).
+- **P3.** Refuted for W, as for P2. It holds for W2 and C: 22 of 22 routing tuples equal (prompt, cached, generated,
+  finish, slot, path, cached-at, gear).
+- **P4.** Refuted for W (no load). It holds for W2 and C: 7.4-8.3 s, gear R with the MTP head, in all four runs.
+- **P5 holds.**
+  - The swap-out count was 43,756 at every start and every end.
+  - Each server was gone by memwatch's next one-second sample after SIGTERM.
+  - No server process was left after the last run.
+  - After `w2-retry`, run.sh printed "SERVER STILL RUNNING". That was a false alarm: the check matched memwatch's own
+    pgrep (Amendment 3).
+- **P6 holds for W2.** In `w2-smoke`, the only file written was the compiled helper
+  `<FASTINK_HOME>/cache/native/_rowread-c246dc4045c2a1c8.dylib`. `w2-retry` reused it and wrote nothing. No run wrote
+  into the checkout or the model folders. Outside that scope, macOS's shared Metal shader cache (in the per-user cache
+  folder) changed during the runs, as it does for any MLX process.
+
+**Information only.**
+
+- **First-request prefill.** In the first server process of each new environment, the first request took 4.11 s (W2)
+  and 4.13 s (C). The second process in the same environment took 0.44 s (W2) and 0.41 s (C). v0.0.1's clone shows the
+  same: `ci3` 4.09 s, then `rt-ci3` 0.40 s, and `ci1` took 4.17 s.
+  - So a new environment pays about 3.7 s once, on its first request, and whatever causes it persists across
+    processes.
+  - The macOS Metal shader cache is one folder shared by all environments, so it does not explain the cost on its own.
+    The cause is untested.
+- **Decode rates.** The 108- and 400-token replies decoded within 2 % of the reference rates, in both directions. The
+  3- and 7-token replies varied more (23.3-36.9 tok/s, against 29.3 and 58.5), as short replies do.
+
+**Decision.** The fixed wheel and the checkout launcher serve the same replies, on the same slots and paths, as
+v0.0.1, on these 11 requests on this Mac. Wheel 0f05173 must not be published. It never left this machine.
+
+- The pre-registered remedy, pinning more, fixed W.
+- CI now checks that the wheel's clean install has every package of the lock file.
+- That CI step has run only locally, on the W2 environment; GitHub has not run it.
+
+A tag and a PyPI upload still wait for the maintainer.

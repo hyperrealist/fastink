@@ -1,0 +1,155 @@
+--- server.log
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+loading model...
+[transformers] Encountered exception while importing tiktoken: No module named 'tiktoken'
+[transformers] Encountered exception while importing tiktoken: No module named 'tiktoken'
+Traceback (most recent call last):
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/fastink/server_q4.py", line 279, in _loop
+    self._load(model_path)
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/fastink/server_q4.py", line 124, in _load
+    model, proc = poolload.load(model_path, info=linfo, tick=True)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/fastq4/poolload.py", line 89, in load
+    model, proc = vlm_load(model_path, **kw)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/mlx_vlm/utils.py", line 988, in load
+    processor = load_processor(
+                ^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/mlx_vlm/utils.py", line 1163, in load_processor
+    processor = AutoProcessor.from_pretrained(model_path, **kwargs)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/mlx_vlm/models/base.py", line 726, in _patched_auto_processor_from_pretrained
+    return previous_from_pretrained.__func__(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/mlx_vlm/models/base.py", line 726, in _patched_auto_processor_from_pretrained
+    return previous_from_pretrained.__func__(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/mlx_vlm/models/base.py", line 726, in _patched_auto_processor_from_pretrained
+    return previous_from_pretrained.__func__(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  [Previous line repeated 3 more times]
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/models/auto/processing_auto.py", line 350, in from_pretrained
+    return processor_class.from_pretrained(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/processing_utils.py", line 1974, in from_pretrained
+    processor_dict, kwargs = cls._resolve_subprocessors(
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/processing_utils.py", line 2099, in _resolve_subprocessors
+    tokenizer = cls._load_tokenizer_from_pretrained(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/processing_utils.py", line 2039, in _load_tokenizer_from_pretrained
+    tokenizer = auto_processor_class.from_pretrained(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/models/auto/tokenization_auto.py", line 973, in from_pretrained
+    tokenizer_class = get_class_from_dynamic_module(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/dynamic_module_utils.py", line 614, in get_class_from_dynamic_module
+    final_module = get_cached_module_file(
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/dynamic_module_utils.py", line 439, in get_cached_module_file
+    modules_needed = check_imports(resolved_module_file)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/dynamic_module_utils.py", line 258, in check_imports
+    raise ImportError(
+ImportError: This modeling file requires the following packages that were not found in your environment: tiktoken. Run `pip install tiktoken`
+Traceback (most recent call last):
+  File "<scratch>/wheelenv/bin/fastink", line 12, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/fastink/cli.py", line 36, in main
+    server_q4.main([*SERVE_DEFAULTS, *rest])
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/fastink/server_q4.py", line 383, in main
+    worker = Worker(model_path, a.max_ctx, opts)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/fastink/server_q4.py", line 99, in __init__
+    raise self._load_err
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/fastink/server_q4.py", line 279, in _loop
+    self._load(model_path)
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/fastink/server_q4.py", line 124, in _load
+    model, proc = poolload.load(model_path, info=linfo, tick=True)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/fastq4/poolload.py", line 89, in load
+    model, proc = vlm_load(model_path, **kw)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/mlx_vlm/utils.py", line 988, in load
+    processor = load_processor(
+                ^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/mlx_vlm/utils.py", line 1163, in load_processor
+    processor = AutoProcessor.from_pretrained(model_path, **kwargs)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/mlx_vlm/models/base.py", line 726, in _patched_auto_processor_from_pretrained
+    return previous_from_pretrained.__func__(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/mlx_vlm/models/base.py", line 726, in _patched_auto_processor_from_pretrained
+    return previous_from_pretrained.__func__(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/mlx_vlm/models/base.py", line 726, in _patched_auto_processor_from_pretrained
+    return previous_from_pretrained.__func__(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  [Previous line repeated 3 more times]
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/models/auto/processing_auto.py", line 350, in from_pretrained
+    return processor_class.from_pretrained(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/processing_utils.py", line 1974, in from_pretrained
+    processor_dict, kwargs = cls._resolve_subprocessors(
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/processing_utils.py", line 2099, in _resolve_subprocessors
+    tokenizer = cls._load_tokenizer_from_pretrained(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/processing_utils.py", line 2039, in _load_tokenizer_from_pretrained
+    tokenizer = auto_processor_class.from_pretrained(
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/models/auto/tokenization_auto.py", line 973, in from_pretrained
+    tokenizer_class = get_class_from_dynamic_module(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/dynamic_module_utils.py", line 614, in get_class_from_dynamic_module
+    final_module = get_cached_module_file(
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/dynamic_module_utils.py", line 439, in get_cached_module_file
+    modules_needed = check_imports(resolved_module_file)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/wheelenv/lib/python3.12/site-packages/transformers/dynamic_module_utils.py", line 258, in check_imports
+    raise ImportError(
+ImportError: This modeling file requires the following packages that were not found in your environment: tiktoken. Run `pip install tiktoken`
+--- client.log
+Traceback (most recent call last):
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/urllib/request.py", line 1346, in do_open
+    h.request(req.get_method(), req.selector, req.data, headers,
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/http/client.py", line 1257, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/http/client.py", line 1303, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/http/client.py", line 1252, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/http/client.py", line 1012, in _send_output
+    self.send(msg)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/http/client.py", line 952, in send
+    self.connect()
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/http/client.py", line 923, in connect
+    self.sock = self._create_connection(
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/socket.py", line 843, in create_connection
+    raise err
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/socket.py", line 831, in create_connection
+    sock.connect(sa)
+ConnectionRefusedError: [Errno 61] Connection refused
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<repo>/bench/2026-12-17-rel-v001/client_smoke.py", line 33, in <module>
+    d, s = post("/v1/chat/completions", {"model": "qwen4", "messages": msgs, "temperature": 0, "max_tokens": n,
+  File "<repo>/bench/2026-12-17-rel-v001/client_smoke.py", line 16, in post
+    with urllib.request.urlopen(req, timeout=900) as r:
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/urllib/request.py", line 214, in urlopen
+    return opener.open(url, data, timeout)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/urllib/request.py", line 517, in open
+    response = self._open(req, data)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/urllib/request.py", line 534, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/urllib/request.py", line 494, in _call_chain
+    result = func(*args)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/urllib/request.py", line 1375, in http_open
+    return self.do_open(http.client.HTTPConnection, req)
+  File "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/urllib/request.py", line 1349, in do_open
+    raise URLError(err)
+urllib.error.URLError: <urlopen error [Errno 61] Connection refused>

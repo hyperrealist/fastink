@@ -1,0 +1,3 @@
+verify: 72 files in <repo>/models, 0 problems
+verify rc 0
+wall 37 s
