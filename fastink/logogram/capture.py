@@ -166,6 +166,9 @@ def capture(prompt, model_dir=DEFAULT_MODEL, max_tokens=32, logits="first", log=
     model_dir = os.path.abspath(model_dir)
     if not os.path.exists(os.path.join(model_dir, "config.json")):
         raise CaptureError(f"no prepared model at {model_dir} (scripts/prepare_qwen4.py all)")
+    if not os.path.exists(os.path.join(REPO, "models", "qwen4-mtp", "config.json")):
+        raise CaptureError("the engine loads the MTP head from models/qwen4-mtp in the repository, which is missing "
+                           "(scripts/prepare_qwen4.py all)")
     cwd = os.getcwd()
     os.chdir(REPO)
     try:
