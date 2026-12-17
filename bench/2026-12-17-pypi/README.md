@@ -124,6 +124,17 @@ environment (`raw/w2-freeze.txt`), with a new, empty `FASTINK_HOME` scratch fold
 
 `run.sh` now stops waiting for the server once its process has exited.
 
+## Amendment 3 (16:20 UTC): the stop check matched memwatch's pgrep
+
+After `w2-retry`, run.sh printed "SERVER STILL RUNNING" and listed `pgrep -f fastink serve --port 8091`.
+
+- That is memwatch's poll, which uses the same pattern. No server was left: nothing matched a moment later, and memwatch's
+  last sample shows wired memory back at 1.8 GB.
+- The stop check in run.sh now lists the server's own command lines (the console script, or `python -m fastink serve`),
+  not pgrep's. It also prints how long the stop took.
+- This change affects only reporting, not what runs. `w2-smoke`'s "server stopped" line came from the old check, which
+  can only err in the other direction, toward a false "still running".
+
 ## Results
 
 (after the runs)

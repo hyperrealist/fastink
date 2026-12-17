@@ -15,6 +15,8 @@ ARM=$1; OUT=$B/raw/$2; KIND=$3
 : ${WENV:?set WENV}; : ${WHOME:?set WHOME}
 WENVV=(env PYTHONDONTWRITEBYTECODE=1 FASTINK_MODELS=$REPO/models FASTINK_HOME=$WHOME/.fastink)
 PATN="fastink serve --port 8091"
+# Amendment 3: the server's processes, without pgrep's own (memwatch polls with pgrep -f "$PATN" every second)
+SRV() { ps -axo pid=,command= | /usr/bin/grep -E "^ *[0-9]+ [^ ]*python[^ ]* ([^ ]*/fastink|-m fastink) serve --port 8091"; }
 AV() { vm_stat | /usr/bin/awk '/page size of/ {ps=$8} /Pages free|Pages inactive|Pages speculative|Pages purgeable/ {gsub("\\.","",$NF); n+=$NF} END {printf "%.1f", n*ps/2^30}'; }
 mkdir -p $OUT
 pgrep -fl "[q]4_run.py|[s]ampler.py|[m]emwatch.py|[l]lama-server|[f]astink.server|[f]astink serve" && { echo "another bench or model process is running: not starting"; exit 3; }
@@ -53,11 +55,11 @@ fi
 # Amendment 2: stop waiting when the server process has exited (a crash at load waited the full 300 s)
 for i in {1..300}; do /usr/bin/grep -q "^serving" $OUT/server.log && break; /bin/sleep 1; pgrep -qf "$PATN" || break; done
 echo "$(date -u +%T) $(/usr/bin/grep -E '^loaded|^serving' $OUT/server.log | tr '\n' ' ')"
-echo "process: $(pgrep -fl "[f]astink serve --port 8091")"
+echo "process: $(SRV)"
 /usr/bin/python3 -I $REL/client_$KIND.py http://127.0.0.1:8091 $OUT/client.jsonl > $OUT/client.log 2>&1; echo "client rc $?"
 kill -TERM $(pgrep -f "[f]astink serve --port 8091") 2>/dev/null
-for i in {1..30}; do pgrep -qf "[f]astink serve --port 8091" || break; /bin/sleep 1; done
-pgrep -fl "[f]astink serve --port 8091" && echo "SERVER STILL RUNNING" || echo "server stopped"
+t=$(date +%s); for i in {1..30}; do SRV > /dev/null || break; /bin/sleep 1; done
+SRV && echo "SERVER STILL RUNNING" || echo "server stopped within $(( $(date +%s) - t )) s"
 echo "$(date -u +%T) end; swapouts $(vm_stat | /usr/bin/grep Swapouts)"
 /bin/sleep 2; pkill -f "memwatch.py $OUT/mem.jsonl"; /bin/sleep 1
 /usr/bin/python3 -I $ENG/memsum.py SMOKE $OUT/mem.jsonl
