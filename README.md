@@ -220,6 +220,13 @@ such. "Exact" never means equal to the unquantized model: the weights are the 4-
 - **Docstrings cite bench folders that are not all published yet.** The release's own runs are; earlier runs will
   follow with the research notebook.
 
+## Logogram
+
+`bin/fastink logogram "What is intelligence?" -o logo.svg` runs one prompt and draws the expert routing of the first
+generated token (40 layers × top-8 of 256 experts) as a circular ink glyph; `--from fingerprint.json` redraws a saved
+capture without the model. The SVG holds no prompt text. How to read it, the fingerprint format and the
+determinism rules: [docs/logogram.md](docs/logogram.md).
+
 ## Research notebook
 
 [research/](research/README.md) documents the process: what worked, what did not, and what is still open, with
