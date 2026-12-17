@@ -101,6 +101,29 @@ those three paths. The gate stays at 25.2 GB. The server's loader (`stack.load`)
 loads, so the server starts as it did in the v0.0.1 runs. Nothing else in the plan changes. The failed attempt counts
 as the gate failure that the plan's "Runs not used" allows to repeat once.
 
+## Amendment 2 (16:35 UTC): the wheel lacked tiktoken
+
+**The run.** The repeated `w-smoke` (16:04-16:09 UTC) passed the gate at 25.7 GB. The server then exited while loading:
+the model's tokenizer code (`tokenization_qwen4.py` in the model folder) imports tiktoken, and the wheel did not declare
+it. `requirements-qwen4.txt` has it, so the checkout never showed the problem. The client's four requests were refused.
+That is a packaging defect, and P2, P3 and P4 fail for wheel 0f05173. Its log is `raw/w-smoke`; its environment is
+`raw/w-freeze.txt`. The environment printout before the runs already showed that tiktoken was missing; I did not follow
+it up then.
+
+**The fix.** Commit 578b384 pins `tiktoken==0.14.0` with the other tokenizer packages. CI's dist job now checks that the
+wheel's clean install has every package of `requirements-qwen4.txt`. A unit test holds `pyproject.toml`'s pins to the
+lock file. This is the plan's own remedy for "W fails": pin more.
+
+**Arm W2 replaces W.** W2 is the wheel built from 578b384 (`fastink 0.0.2.dev12+g578b38468`), installed in a new clean
+environment (`raw/w2-freeze.txt`), with a new, empty `FASTINK_HOME` scratch folder.
+
+- That environment has all 70 packages of `requirements-qwen4.txt`.
+- Its packages other than fastink and tiktoken are the same versions as W's.
+- Everything else about the arm, the order and the predictions stays: `w2-smoke`, `w2-retry`, then `c-smoke` and
+  `c-retry`. C runs the checkout at 578b384; the fix changed only packaging, docs and a test.
+
+`run.sh` now stops waiting for the server once its process has exited.
+
 ## Results
 
 (after the runs)

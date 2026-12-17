@@ -50,7 +50,8 @@ if [[ $ARM == wheel ]]; then
 else
   env PYTHONDONTWRITEBYTECODE=1 zsh $REPO/serve_q4.sh --port 8091 > $OUT/server.log 2>&1 &
 fi
-for i in {1..300}; do /usr/bin/grep -q "^serving" $OUT/server.log && break; /bin/sleep 1; done
+# Amendment 2: stop waiting when the server process has exited (a crash at load waited the full 300 s)
+for i in {1..300}; do /usr/bin/grep -q "^serving" $OUT/server.log && break; /bin/sleep 1; pgrep -qf "$PATN" || break; done
 echo "$(date -u +%T) $(/usr/bin/grep -E '^loaded|^serving' $OUT/server.log | tr '\n' ' ')"
 echo "process: $(pgrep -fl "[f]astink serve --port 8091")"
 /usr/bin/python3 -I $REL/client_$KIND.py http://127.0.0.1:8091 $OUT/client.jsonl > $OUT/client.log 2>&1; echo "client rc $?"
