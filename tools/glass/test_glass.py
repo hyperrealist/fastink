@@ -50,3 +50,17 @@ class GlassTests(unittest.TestCase):
         self.assertEqual(day.min(),0)
         self.assertTrue((day[[0,-1],:]==255).all())
         self.assertTrue((day[:,[0,-1]]==255).all())
+
+    def test_icons(self):
+        """README icons: the mark on a disc of its page colour, transparent corners, as disc.py makes them."""
+        from disc import strip
+        clear = Image.open('FastInk-Clear.png').getchannel('A')
+        for name, mark, page in (('ink.png', 0, (255, 255, 255)), ('chalk.png', 255, (13, 17, 23))):
+            a = np.asarray(Image.open(name).convert('RGBA')).astype(int)
+            self.assertEqual(a.shape, (480, 480, 4))
+            self.assertTrue((a[[0, 0, -1, -1], [0, -1, 0, -1], 3] == 0).all())
+            self.assertEqual(tuple(a[240, 240]), page + (255,))
+            self.assertTrue((a[:, :, 3][76:404, 76:404] == 255).all())   # inside the disc
+            self.assertGreater((np.abs(a[:, :, :3] - mark).max(axis=2) < 32).sum(), 2000)
+            page_name = 'light' if mark == 0 else 'dark'
+            self.assertTrue(np.array_equal(np.asarray(strip([clear], page_name, 480)), a))

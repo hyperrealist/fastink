@@ -6,7 +6,7 @@ token. The grain of the ink is procedural noise: seeded by that token's routing,
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="logogram/hero-dark.png">
-  <img alt="fastink logogram of the first generated token" src="logogram/hero-light.png" width="360">
+  <img alt="fastink logogram of the first generated token" src="logogram/hero-light.png" width="400">
 </picture>
 
 ```
@@ -101,8 +101,11 @@ all.
 
 The pictures in this page and in the README are drawn from it: `logogram/example-{light,dark}.png` with
 `--theme both` (the reference for the tests), `logogram/hero-{light,dark}.png` with `--theme both --transparent
---size 720`, and `logogram/gallery-{light,dark}.png`, tokens 0, 8, 16 and 24 drawn with `--transparent --size 400`
-and placed side by side.
+--size 720`, and `logogram/gallery-{light,dark}.png` from tokens 0, 8, 16 and 24 drawn with `--theme both --transparent
+--size 400`. Each hero and gallery mark is then put on a disc of GitHub's page colour with
+[`tools/glass/disc.py`](../tools/glass/disc.py) (`--page light` or `--page dark`; the gallery's four marks in one call,
+side by side). GitHub picks a `<picture>` source by the system colour scheme, which can differ from the GitHub theme: on
+its own page the disc blends in, on the other it keeps the ink visible.
 
 ## How a capture works
 

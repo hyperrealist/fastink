@@ -5,7 +5,7 @@
   <a href="tools/glass/README.md">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="tools/glass/chalk.png">
-      <img src="tools/glass/ink.png" width="176" height="176" alt="FastInk logogram, an open ring of ink drawn from 320 expert selections">
+      <img src="tools/glass/ink.png" width="196" height="196" alt="FastInk logogram, an open ring of ink drawn from 320 expert selections">
     </picture>
   </a>
   <br>

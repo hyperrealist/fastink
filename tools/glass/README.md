@@ -3,7 +3,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="chalk.png">
-    <img src="ink.png" width="300" alt="An open ring of ink with dense curls along its left edge">
+    <img src="ink.png" width="333" alt="An open ring of ink with dense curls along its left edge">
   </picture>
 </p>
 
@@ -47,6 +47,13 @@ The defaults are token 0, variant 0, white paper and a 1200-pixel square. Output
 
 ## Verify the renderer
 
-Run `python -m unittest -v` here. The tests check the captured bfloat16 weights, JSON and CSV parsing, invalid input, repeatability, sensitivity to a changed route and the three exported images.
+Run `python -m unittest -v` here. The tests check the captured bfloat16 weights, JSON and CSV parsing, invalid input, repeatability, sensitivity to a changed route, the three exported images and the two README icons.
 
-Run `python exports.py` to regenerate the full-size exports and a preview in the parent directory. The README icons are 480-pixel transparent reductions of the full-size alpha channel in black and white. For byte comparisons, keep the variant, size and environment fixed. The original exports used Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0 and Pillow 13.0.0.
+Run `python exports.py` to regenerate the full-size exports and a preview in the parent directory. The README icons put the mark from `FastInk-Clear.png` on a 480-pixel disc of GitHub's light or dark page colour:
+
+```sh
+python disc.py ink.png --page light --size 480 FastInk-Clear.png
+python disc.py chalk.png --page dark --size 480 FastInk-Clear.png
+```
+
+GitHub picks the icon by the system colour scheme, which can differ from the GitHub theme. On its own page the disc blends in; on the other it keeps the mark visible. For byte comparisons, keep the variant, size and environment fixed. The original exports used Python 3.12.16, NumPy 2.3.5, SciPy 1.17.0 and Pillow 13.0.0.
