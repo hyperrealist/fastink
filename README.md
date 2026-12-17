@@ -1,14 +1,19 @@
 # fastink
 
+<!-- fastink-glass:start -->
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logogram/hero-dark.png">
-    <img alt="A ring of ink with small eddies: the fastink logogram" src="docs/logogram/hero-light.png" width="300">
-  </picture>
+  <a href="tools/glass/README.md">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="tools/glass/chalk.png">
+      <img src="tools/glass/ink.png" width="176" height="176" alt="FastInk logogram, an open ring of ink drawn from 320 expert selections">
+    </picture>
+  </a>
   <br>
-  <sub>What Qwen4's 40 expert routers chose for the first token of its answer to "What is intelligence?",
-  drawn by <code>bin/fastink logogram</code> (<a href="#logogram">Logogram</a>).</sub>
+  <em>“What is intelligence?”</em><br>
+  This mark traces the 320 expert selections behind the first token of the answer, <code>Int</code>.<br>
+  <a href="tools/glass/README.md">Reproduce the logogram</a>
 </p>
+<!-- fastink-glass:end -->
 
 fastink is an ongoing investigation into how much intelligence we can fit into consumer hardware. The engine is one
 outcome of that investigation. The experiments, including the ones that went nowhere, are another: see
@@ -266,6 +271,10 @@ Drawing needs numpy, scipy and Pillow (in `requirements-qwen4.txt`, or `pip inst
 about 2 s for a 1200-pixel image on the M1 Max. The images hold no prompt or token text; unless `--bare`, a PNG
 carries one comment with the renderer version, the token index and the routing seed (a hash of the routing). How
 to read it, the fingerprint format, determinism and privacy: [docs/logogram.md](docs/logogram.md).
+
+The mark at the top of this page is token 0 at 2400 px, reduced to 480. [tools/glass/](tools/glass/README.md) holds
+the standalone renderer it was drawn with (the same arithmetic as `--style glass`), its routing data as CSV and the
+full-size exports.
 
 ## Research notebook
 

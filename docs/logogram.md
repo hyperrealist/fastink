@@ -57,9 +57,9 @@ several scales, then one local rotation per selected expert, then the six swirls
 the stroke is laid down again as optical density (a core across the stroke, the forked nib, striations), so early
 stages stay crisp and late ones billow. A veil and two blurred hazes are added, density becomes coverage as
 1 − exp(−Σ), the edges of the frame fade, and the result is resampled (Lanczos) to the output size. The drawing is
-made at max(960, size) pixels. The look is the FastInk Glass prototype (`glass.py`), ported with its arithmetic
-unchanged: the port gives the prototype's pixels exactly for all 32 example tokens at 400 px and for token 0 at
-1200 and 2400 px.
+made at max(960, size) pixels. The look is the FastInk Glass prototype ([`tools/glass/`](../tools/glass/README.md)),
+ported with its arithmetic unchanged: the port gives the prototype's pixels exactly for all 32 example tokens at
+400 px and for token 0 at 1200 and 2400 px.
 
 ## Which forward pass
 
