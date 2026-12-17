@@ -13,4 +13,4 @@ dmath.py and rng.py make the output identical on every platform: the same finger
 same SVG bytes.
 """
 
-RENDERER_VERSION = "0.1.0"
+RENDERER_VERSION = "0.2.0"

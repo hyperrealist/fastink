@@ -71,20 +71,6 @@ def stroke_outline(pts, hw):
     return left[:-1] + [pts[-1]] + right[::-1][1:]
 
 
-def blob_outline(c, r, radii, direction, stretch):
-    """Irregular rounded blob, stretched along direction."""
-    k = len(radii)
-    ux, uy = direction
-    vx, vy = -uy, ux
-    out = []
-    for i in range(k):
-        a = M.TAU * i / k
-        rr = r * (radii[i - 1] * 0.25 + radii[i] * 0.5 + radii[(i + 1) % k] * 0.25)
-        ca, sa = M.cos(a) * stretch, M.sin(a)
-        out.append((c[0] + rr * (ca * ux + sa * vx), c[1] + rr * (ca * uy + sa * vy)))
-    return out
-
-
 def fmt(v, nd=2):
     s = f"{v:.{nd}f}"
     if s.startswith("-") and s.strip("-0.") == "":

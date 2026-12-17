@@ -21,9 +21,10 @@ sys.path.insert(0, ROOT)
 from fastink.logogram import RENDERER_VERSION, fingerprint as F, render as R  # noqa: E402
 
 EXAMPLE = os.path.join(ROOT, "docs", "logogram", "example-fingerprint.json")
-# sha256 of render(example, token 0, light) with renderer 0.1.0. A change here is a change of the artwork: bump
-# RENDERER_VERSION and update the value (and the example SVGs in docs/logogram/).
-GOLDEN = {("0.1.0", 0, "light"): "b95c51f9584d5b553e8d749ed312d03aa8071dedb781c55c4b817a8ff76b4ed6"}
+# sha256 of render(example, token 0, light) per renderer version. A change here is a change of the artwork: bump
+# RENDERER_VERSION and add the value (and update the example SVGs in docs/logogram/).
+GOLDEN = {("0.1.0", 0, "light"): "b95c51f9584d5b553e8d749ed312d03aa8071dedb781c55c4b817a8ff76b4ed6",
+          ("0.2.0", 0, "light"): "ec6e79f86be874aa7c334196d6b5727521a9dfe042755f94b7f39cc4975c79c0"}
 
 
 def sha(s):
@@ -127,6 +128,13 @@ class Determinism(unittest.TestCase):
         self.assertNotEqual(light, dark)
         strip = lambda s: [ln for ln in s.split('"') if not ln.startswith("#")]  # noqa: E731
         self.assertEqual(strip(light), strip(dark))
+
+    def test_backdrop_and_filters_options(self):
+        d = synthetic()
+        self.assertIn("<rect", R.render(d))
+        self.assertNotIn("<rect", R.render(d, backdrop=False))
+        self.assertIn("<filter", R.render(d))
+        self.assertNotIn("<filter", R.render(d, filters=False))
 
     def test_tokens_differ(self):
         d = synthetic()

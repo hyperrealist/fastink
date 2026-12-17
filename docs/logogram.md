@@ -1,8 +1,9 @@
 # Logogram
 
-A circular ink glyph drawn from one real forward pass of the model. Every tendril and every swelling of the ring is
-an expert the router chose for one generated token; nothing in the shape is decorative noise that the data didn't
-seed.
+A circular ink glyph drawn from one real forward pass of the model: black ink dispersing like smoke in water, on
+white. Where the ink sits, how heavy it is, its hooks and its split brush tips come from what the routers chose for
+one generated token. The swirl of the smoke is procedural noise: seeded by that token's routing, but it carries no
+data of its own.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="logogram/example-dark.svg">
@@ -21,28 +22,39 @@ token's hidden state goes through the top 8, mixed by their routing weights (plu
 token uses). The logogram draws, for one generated token, what all 40 routers chose in the forward pass that
 produced that token.
 
-- **The ring is the depth of the model.** It starts at the top, just right of a small gap, with layer 0, and runs
-  clockwise to the last layer on the gap's other side. Each layer owns an equal arc (sector).
+- **The ring is the depth of the model.** It starts at the top, just right of a small opening, with layer 0, and
+  runs clockwise to the last layer on the opening's other side. Each layer owns an equal arc (sector).
 - **Position along the arc is the expert.** Inside a layer's sector, expert *e* of 256 sits at (*e* + 0.5) / 256 of
   the way. The same expert in two layers is a different expert (each layer has its own 256), so positions compare
   within a sector, not across sectors.
-- **Tendrils are the strongest choices.** A routing weight is turned into its excess over a uniform split,
-  s = (w · k − 1) / (k − 1). Relative to the token's strongest choice anywhere in the model, a strong expert grows
-  a tendril outward: longer and thicker with more weight; the strongest end in an ink bloom. Weaker selected experts
-  only swell the ring where they sit.
-- **Branching is how evenly a layer split the token.** When the 8 weights of a layer are close to even (high top-k
-  entropy), its tendrils fork more.
-- **Dispersion is router uncertainty.** Router entropy over all 256 experts sets the droplets, hairline wisps and
-  diluted clouds around a tendril: a router that was unsure where to send the token spreads ink.
-- **Ring thickness is signal size.** The outer edge follows the size of what each MoE block adds to the residual
-  stream (L2 norm of its output); the inner edge follows the size of what it reads (L2 norm of its input). The
-  ring is drawn uniform when a fingerprint has no norms.
-- Curl direction comes from the expert id's parity; the exact amounts of curl, wobble and placement of droplets are
-  pseudo-random, seeded by the digest of the token's routing data. Two different tokens give different glyphs; the
-  same token always gives the same glyph.
+- **Weight is ink.** A routing weight is turned into its excess over a uniform split, s = (w · k − 1) / (k − 1),
+  relative to the token's strongest choice anywhere in the model. Every selected expert beads the ring at its angle
+  (visible where the ring is thin); the strongest grow hooks that curl outward like fiddleheads, longer, thicker and
+  tighter with more weight. The direction of curl comes from the expert id's parity.
+- **The ends split into brush tips.** At the start, one tip per expert of layer 0 above uniform weight (w > 1/k, 1 to
+  4 tips); at the end, the same for the last layer (2 to 5 tips).
+- **Ring thickness is signal size.** The ring goes from a hairline to a heavy mass: the outer edge follows the size
+  of what each MoE block adds to the residual stream (L2 norm of its output), the inner edge the size of what it
+  reads (L2 norm of its input), both on a log scale over the token's own range. Where the ring is heavy it dissolves
+  into smoke around a crisp thread; where it is thin only the thread shows. The ring is drawn uniform when a
+  fingerprint has no norms.
+- **Smoke is router uncertainty.** Router entropy over all 256 experts, scaled to the token's own range, sets how
+  much ink billows off the ring at each layer; the evenness of the 8 weights (top-k entropy / ln 8) carries it
+  farther out.
 
-A peaked token (one or two experts carrying most of the weight in many layers) draws as a sparse ring with a few
-long tendrils; a token the model spread across many experts draws dense and branched.
+The heavy half of the ring is mostly the model, not the token: in the example's 32 tokens, each token's
+ring-thickness profile (log output norm over the token's range) correlates 0.95 to 0.98 with their mean, and the
+last layers are the heaviest. Tokens differ mostly in hooks, tips, beads and smoke.
+
+How it is drawn: the ring body and the billows are blurred a little and carried along three curl-noise velocity
+fields (divergence-free noise, so the ink swirls without thinning out) by repeated small displacements, with a
+slight blur every few steps; two transfer tables turn the result into a dark core and a translucent grey veil with
+curly edges. The thread, tips and hooks are drawn on top as crisp ink with roughened edges. All of it is SVG
+filters (`feTurbulence`, `feDisplacementMap`, `feGaussianBlur`, `feComponentTransfer`), so the look needs a renderer
+with full filter support: browsers draw it (it was tuned and checked in Firefox; other browsers implement the same
+primitives but were not checked), while macOS Quick Look (CoreSVG) ignores the filters and shows flat grey dots, and
+cairosvg lacks most of them. `--no-filters` writes a flat version
+without smoke for such viewers.
 
 ## Which forward pass
 
@@ -107,14 +119,15 @@ captured logits. The capture needs the all-resident gear (about 25 GB free); it 
 
 Identical fingerprint data and renderer version give identical SVG bytes, on any platform and Python 3.9 or later:
 every procedural choice comes from a splitmix64 generator seeded with
-sha256(`fastink-logogram/<renderer version>/<routing seed>`), the render path uses pure-Python sin, cos, exp, log
+sha256(`fastink-logogram/<renderer version>/<routing seed>`), the noise seeds in the SVG filters are taken from the
+routing seed, the render path uses pure-Python sin, cos, exp, log
 and powers instead of the platform's maths library, and sums use `math.fsum`. The routing seed is the sha256 of the
 dimensions and the token's experts and weights only. Entropies and norms move continuous parameters (branching,
 dispersion, ring width) but never the random choices, so two captures of the same computation draw the same glyph
 even when an entropy was summed in another order and differs in its last bit (checked: the example and an earlier capture of the same prompt by a separate script,
 whose entropies differ in the last bit, give the same SVG bytes for every token). Changing `mapping.py` (the artistic
 interpretation) changes the artwork, so it bumps `RENDERER_VERSION` and the golden hash in the tests. PNG files
-depend on the rasteriser (anti-aliasing, blur) and are not byte-reproducible; the SVG is the artwork.
+depend on the renderer (noise, anti-aliasing, blur) and are not byte-reproducible; the SVG is the artwork.
 
 ## Privacy
 
@@ -134,9 +147,10 @@ bin/fastink logogram [PROMPT | --from FILE] -o OUT.svg
     --token N               which generated token to draw (default 0)
     --theme light|dark|both dark ink for light backgrounds / light ink for dark / both (OUT-light.svg, OUT-dark.svg)
     --size PX               width and height (default 1024)
-    --png                   also write PNGs (resvg, rsvg-convert, macOS CoreSVG or cairosvg; cairosvg drops the blur)
+    --png                   also write PNGs with headless Firefox or Chrome (then resvg or rsvg-convert, unchecked)
+    --transparent           no background rectangle (the PNG of a browser still has a white page behind it)
     --bare                  no comment in the SVG
-    --no-filters            no blur halo
+    --no-filters            no smoke: flat ink for viewers without SVG filter support
     --fingerprint-out FILE  save the captured document     --redact   remove prompt and generated text from it
     --tokens N              tokens to generate and record (default 32)
     --logits first|all|none which tokens keep all router logits (default first)
@@ -150,6 +164,7 @@ Rendering needs only Python 3.9+ (no packages). Capturing needs the Qwen4 enviro
 ## Changing the look
 
 `mapping.py` is the whole artistic interpretation: it turns one token's routing into plain primitives (ring band,
-tapered strokes, blooms, droplets, wisps, clouds), and `svg.py` writes them. Data collection and the format don't
+crisp thread, tapered strokes for tips and hooks, billows that feed the smoke), and `svg.py` writes them with the
+smoke and ink filters. Data collection and the format don't
 change when the look does; any renderer that reads `fastink-fingerprint` version 1 can draw the same data
 differently.

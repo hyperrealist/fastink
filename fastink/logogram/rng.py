@@ -1,6 +1,6 @@
 """Seeded pseudo-random numbers for the renderer (splitmix64), keyed by the fingerprint's routing digest.
 
-Every element draws from its own named stream (`root.sub("tendril", layer, expert)`), so changing how one element
+Every element draws from its own named stream (`root.sub("curl", layer, expert)`), so changing how one element
 uses randomness never shifts the numbers another element gets.
 """
 import hashlib
