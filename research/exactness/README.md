@@ -8,7 +8,8 @@ being faster and reaching longer context. What exactly is claimed, on what evide
 Two results made us keep the claim bitwise instead of "close enough".
 
 - **Ties happen.** In the release's own exactness test the reference's top two log-probabilities are exactly equal
-  at position 181 of the 8k run and position 21 of the 32k run. At a tie, which token wins is decided by the last
+  at 8 of the 512 generated positions: 2 in the 8k run (positions 181 and 202) and 6 in the 32k run (21, 51, 64, 67,
+  85 and 163). At a tie, which token wins is decided by the last
   bit of the arithmetic. A tolerance-based comparison says nothing about those positions.
 - **Tiny changes are not small.** Moving 1 % of the K/V cache's elements by one BF16 ulp, at random, changes the
   next-token distribution about as much as quantizing the whole cache to 8 bits: mean KL 0.0093 against 0.0095 at
@@ -34,15 +35,17 @@ We distinguish four, from weakest to strongest:
 because stock `generate` runs out of memory past about 32k on this Mac. Before it was used, the driver was compared
 with stock `stream_generate` at 8k and 32k: log-probability hashes 256/256 and tokens 256/256 equal at both depths.
 
-**Engine.** The release candidate, as the server runs it, in-process: elastic planner, gear R (all experts
+**Engine.** The release candidate's engine, in-process (not through the server: no HTTP, chat template or
+tokenizer rendering, and the MTP head off, where the server's fresh greedy requests use it): elastic planner, gear R (all experts
 resident; at these depths the planner always picks it), plain greedy decoding, with a hook that hashes each step's
 log-probabilities.
 
 **Prompts.** Prefixes of 8,192 and 32,768 tokens of one public text (mlx-vlm's own source files), without a chat
 template; 256 generated tokens each.
 
-**Result.** Log-probability hashes equal at 256 of 256 positions, and tokens 256 of 256, at both depths. Both tie
-positions were resolved identically. Verdict: **SUPPORTED** for these two prompts.
+**Result.** Log-probability hashes equal at 256 of 256 positions, and tokens 256 of 256, at both depths. All 8 tie
+positions were resolved identically (the comparison script reports only the first tie per run; the 8 were counted
+from the raw reference rows, after a reviewer found the first count of 2 was wrong). Verdict: **SUPPORTED** for these two prompts.
 
 **Not covered by the release test:**
 
@@ -60,8 +63,8 @@ different commits, and we do not carry them over to v0.0.1 as release evidence.
   quantized matmul whose rows are bitwise equal to one-row calls, and a per-row router. With it, MTP output equalled
   plain decoding's in 54 of 54 runs (code and prose prompts, 2026-12-09).
 - **Expert pool.** At 160k, 200k and 216k, six offloaded runs equalled the resident engine's 256 tokens and 128
-  log-probability hashes each (2026-12-09). In the predictor comparison, all 855 offloaded runs equalled the resident
-  engine's tokens (2026-12-15).
+  log-probability hashes each (2026-12-09). In the predictor comparison, all 855 offloaded runs equalled a reference capture
+  recorded on the resident engine, in token ids (2026-12-15).
 - **Depth.** Reference runs above 32k (131k to 522k) were planned with the same driver and deferred, not dropped.
 
 ## Failures and their diagnoses

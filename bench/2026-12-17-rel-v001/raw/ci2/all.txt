@@ -1,0 +1,50 @@
+made models/qwen4-ext-il/ple-q4.rows in 35 s: {"version": 2, "source_root": "<relative path through the symlink to the existing download>", "layout": "interleaved_q4", "data_file": "ple-q4.rows", "row_width": 128, "row_count": 160003584, "row_stride": 80, "quantization": {"bits": 4, "group_size": 32, "mode": "affine"}, "cache_rows": 0}
+verify: 160003584 rows, 0 differ, 14 s
+layer 0 done 0.4s
+layer 1 done 0.7s
+layer 2 done 1.1s
+layer 3 done 1.4s
+layer 4 done 1.8s
+layer 5 done 2.2s
+layer 6 done 2.5s
+layer 7 done 2.9s
+layer 8 done 3.2s
+layer 9 done 3.6s
+layer 10 done 4.0s
+layer 11 done 4.3s
+layer 12 done 4.6s
+layer 13 done 5.0s
+layer 14 done 5.4s
+layer 15 done 5.7s
+layer 16 done 6.1s
+layer 17 done 6.4s
+layer 18 done 6.8s
+layer 19 done 7.1s
+layer 20 done 7.5s
+layer 21 done 7.8s
+layer 22 done 8.2s
+layer 23 done 8.6s
+layer 24 done 8.9s
+layer 25 done 9.3s
+layer 26 done 9.7s
+layer 27 done 10.1s
+layer 28 done 10.6s
+layer 29 done 11.1s
+layer 30 done 11.7s
+layer 31 done 12.1s
+layer 32 done 12.5s
+layer 33 done 13.0s
+layer 34 done 13.4s
+layer 35 done 13.8s
+layer 36 done 14.2s
+layer 37 done 14.7s
+layer 38 done 15.3s
+layer 39 done 15.7s
+verify: 2048 random records equal to the shards
+download: <clone>/models/qwen4-oq4e-mtp exists, skipped
+ext: <clone>/models/qwen4-ext
+mtp: <clone>/models/qwen4-mtp
+real 71.13
+user 18.68
+sys 15.33
+ALL rc 0

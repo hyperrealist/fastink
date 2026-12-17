@@ -18,10 +18,11 @@ the engine at short context, then at 160k-288k, then the v0.0.1 release path.
 
 ## Results
 
-**Exactness (measured).** Offloading changes where bytes come from, not which arithmetic runs. In every stage the
-offloaded engine's tokens equaled the resident engine's: in the 160k-216k stage the logprob hashes did too, and in
-the E-series runs it was 855 of 855 and 49 of 49 runs. This is token equality to the resident engine on those
-prompts; the release's own exactness test covers the resident gear only (see [exactness](../exactness/README.md)).
+**Exactness (measured).** Offloading changes where bytes come from, not which arithmetic runs. In every stage
+of the earlier experiments (not the release's own 512k run, which has no reference) the offloaded engine's tokens
+equaled the resident engine's: in the 160k-216k stage the logprob hashes did too, and in the E-series runs it was
+855 of 855 (against a capture recorded on the resident engine) and 49 of 49 runs. This is token equality to the
+resident engine on those prompts; the release's own exactness test covers the resident gear only (see [exactness](../exactness/README.md)).
 
 **Range per memory (estimate, computed from the planner's measured memory terms).** Each 10 % of routed experts moved
 out frees about 1.8 GB, which holds about 80k tokens of BF16 K/V and indexer keys (21,120 bytes per token). At a 30 %
@@ -42,8 +43,9 @@ leaves 10 ms per token behind resident at a 30 % pool on this SSD. That is the c
 **Release 512k demonstration (measured, 2026-12-17, one run).** At 522,225 prompt tokens the planner chose a pool of
 5,504 records (54 %, 9.7 GB) with LRU replacement. Prefill read 3.79 TB from the SSD, about 7.3 MB per prompt token,
 in line with the 7.5 MB measured earlier at a 50 % pool. Decode ran 44.5 tok/s (22.5 ms per token) over a 513-token
-English reply: 7.2 misses per token (15 % of expert uses), 4.7 ms per token stalled on reads. We had predicted 22-30
-tok/s from earlier runs that continued source code at a 49 % pool (30 tok/s); the gap is untested, and our guess is
+English reply: 7.2 misses per token (about 2.3 % of the 320 expert uses per token), 4.7 ms per token stalled on
+reads. We had predicted 22-30 tok/s from earlier runs that continued source code at a 49 % pool with the learned
+`rt8_lmap` predictor (30 tok/s); the gap is untested, and our guess is
 that the text sets the miss rate. ([bench/2026-12-17-rel-v001](../../bench/2026-12-17-rel-v001/README.md))
 
 ## What did not work

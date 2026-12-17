@@ -4,6 +4,9 @@ Validation of the v0.0.1 release candidate (engine freeze a14b7b7 plus the launc
 `scripts/q4_run.py`, a byte copy of `bench/2026-12-06-qwen4-speed/q4_run.py`). Written before any run. Each
 configuration runs once. Each result is a clearly labelled preliminary measurement, not a distribution.
 
+*Commit hashes in this folder (a14b7b7, a6f48b4 and the others) are from the development repository, which is not
+public. The files they name are in the public repository at the v0.0.1 release commit.*
+
 Configuration: the public path. `serve_q4.sh` (or `server_q4.Worker` in-process with the same options), `--elastic`,
 `--max-ctx 524288`, two slots, `--predictor none` (the public default: the pool gear loads routed experts on demand,
 LRU). Same machine as every earlier run: M1 Max, 32 GB, macOS 26.x, AC power. Environment `.venv-qwen4`
@@ -135,9 +138,11 @@ Runs not used: none so far.
 
 X1 SUPPORTED at both depths. Engine (`raw/bc2/E_*.jsonl`, release candidate in-process, gear R, plain greedy) against
 the layer-streamed stock reference L (`raw/a2/L_*.jsonl`): h16 equal 256/256 and tokens equal 256/256 at 8,192 and
-at 32,768; no first difference. Each reference has one exact top-2 tie (8k: position 181, ids 198 and 369; 32k:
-position 21, ids 5423 and 18014); the engine resolved both as the reference did. Reference runs took 48.1 s and
-118.7 s, with no swap-outs.
+at 32,768; no first difference. Ties: the references have 8 positions where the top two log-probabilities are
+exactly equal, 2 at 8k (positions 181 and 202) and 6 at 32k (21, 51, 64, 67, 85, 163); at every one the engine
+chose the same token as the reference, the lower id. *[Corrected 2026-12-17 after the fault-finding review: this
+sentence first said one tie per depth, because `cmp.py` reports only the first smallest margin; the 8 were counted
+from the raw L rows.]* Reference runs took 48.1 s and 118.7 s, with no swap-outs.
 
 ### Long context
 
@@ -173,7 +178,8 @@ Runs not used: none. s1 did not run (Amendment 1) and is reported above.
 
 ### Clean install (ci1, 2026-12-17, after the release-candidate commit)
 
-A fresh `git clone` of the public release branch (commit 12e1f4c) into an empty directory, a new `uv venv` with
+A fresh `git clone` of the release branch (commit 12e1f4c) into an empty directory, cloned from the local
+repository, as the branch was not yet pushed, a new `uv venv` with
 `requirements-qwen4.txt` (mlx 0.32.5, mlx-vlm 0.8.3), `scripts/build_native.sh` (three helpers built), and `models`
 as a symlink to the already-prepared model folder: the download and conversion were not rerun. `prepare_qwen4.py
 verify`: 72 files, 0 problems (36.6 s). Then `smoke.sh ci1` from the clone:
@@ -185,3 +191,114 @@ verify`: 72 files, 0 problems (36.6 s). Then `smoke.sh ci1` from the clone:
   79.3-85.0 range above leaves it out.
 - Swap-outs 43,740 -> 43,740; least available memory 2.6 GB.
 
+
+### Conversion from a fresh clone (ci2, 2026-12-17, after the fault-finding review)
+
+The review found that `prepare_qwen4.py all` would stop at its interleave step: the script that step runs,
+`bench/2026-12-07-q4-lookup/make_interleaved.py`, was not in the release candidate. The release branch now has it
+(commit c2e580b; byte-identical to this repository's copy). ci2 ran the conversion from a clone:
+- A fresh `git clone` of the release branch at c2e580b (from the local repository, as in ci1), a new `uv venv` with
+  `requirements-qwen4.txt`, `scripts/build_native.sh` (three helpers built), and `models/qwen4-oq4e-mtp` as a symlink
+  to the existing download: the 33 GB download was not rerun.
+- `prepare_qwen4.py all`: the ext, interleave, experts and mtp steps ran from scratch and exited 0 (71 s wall). The
+  interleave step's own check: 160,003,584 rows, 0 differ. The experts step's check: 2,048 random records equal to
+  the shards.
+- `prepare_qwen4.py verify`: 72 files, 2 problems, both `ple-store.json` (in `qwen4-ext` and `qwen4-ext-il`). That
+  file records `source_root`, the relative path from the converted folder to the download. Through the test's
+  symlink that path leads to the real download folder in another directory, not to the manifest's
+  `../qwen4-oq4e-mtp`, which is what a download into `models/` gives. We did not test a real download into
+  `models/`.
+- The server was not started on ci2's converted files. ci1 ran it on the prepared files that `verify` matched 72/72.
+- Raw logs: `raw/ci2/` (paths replaced by placeholders). The converted files (29 GB) were deleted afterwards.
+
+## Amendment 2 (11:12 UTC, before the live runs): a repeated request goes back to its own slot
+
+**Why.** s3's repeated Q1 went to the idle second slot as a fresh prompt (above). The user called this a serious
+usability problem and asked for it to be investigated before the release.
+
+**Diagnosis (code reading and s3's log; no new run).** `Worker._route` sends a request to the main (largest) slot only
+if the request extends it (live) or if rolling it back keeps at least `MAIN_KEEP` = 0.5 of the slot's rows. Those rows
+include the reply the slot just generated. In s3 the prompt was 50 tokens and the reply 108, so the slot held 158 rows.
+The repeat's restore point was the generation-prompt snapshot at 45, below 79, so the request went to the other slot.
+That slot was empty, so the request started fresh at 0. The other slot needs only a restore point above 0.
+
+The rule therefore fails whenever the main conversation's last reply is longer than its prompt (minus the generation
+prompt). That catches a retry, and also the next turn, which restores at the previous prompt's end. In practice it is
+short conversations with long (for example thinking) replies. Long-context use, where the prompt is much longer than
+the reply, was not affected. The time lost is the re-prefill of the prompt; by the condition, that prompt is shorter
+than the reply. The bounced request also replaces whatever the second slot held.
+
+**Change (server only; no `fastq4` file changes).** `fastink/server_q4.py` records, per slot, where its last request's
+reply began: the generation-prompt mark, or else the prompt's length. `_route` now also sends a request to the main
+slot when its restore point is at or past that position. Such a request holds all of the main slot's last prompt, so
+rolling back discards only the last reply. A request that diverges inside that prompt is routed as before.
+
+**Check U (offline, `route_check.py`, real `Session.plan` on stub slots, old rule against new).** The script, with
+its expected values, was written and run at 11:09 UTC, before this text. It passes 8 of 8 cases:
+- A (s3's repeat) and B (the next turn after a reply longer than its prompt): old rule slot 1, new rule slot 0.
+- C, E, F, G (side requests, the side request's own repeat, an edited last message): slot 1 under both rules.
+- D, H (agent next turn and agent retry, prompt much longer than reply): slot 0 under both rules.
+
+**Live test `rt1` (gear R, `smoke.sh`'s launcher rules, `client_retry.py`, OpenAI API, greedy, effort none unless
+stated).** Predictions:
+- P1: T1 = Q1 runs fresh on slot 0. T2 = the same Q1 runs on slot 0 by restore at 45 (cached 45), and its text equals
+  T1's and s3's.
+- P2: T3 = the next turn (Q1, T1's answer, "Now in one sentence.") runs on slot 0, by restore at 45 or later, or live.
+- P3: T4 = a side request (its own system prompt, 16 tokens) runs on slot 1.
+- P4: T5 = T3 again runs on slot 0 by restore at T3's generation mark, and its text equals T3's.
+- P5: T6 = a new question with reasoning_effort "low" and max_tokens 400 runs on slot 1, since it diverges early from
+  slot 0. T7 = T6 again runs on T6's slot by restore at T6's generation mark, with text and reasoning equal to T6's.
+  This is the long-reply case with thinking: the reply is longer than the prompt.
+- P6 (descriptive, not a gate): T2's time to first token is below T1's. On the restore path the decode runs without
+  the MTP head (in v1 the head runs only on fresh requests), at 60-78 tok/s against 75-88 for fresh requests.
+- P7: no swap-outs; the server stops on SIGTERM.
+
+**Regression `r3-v001` (`../2026-12-16-rel-server/run.sh`, S_GEAR=R).** rel-server's checks all hold: replies_equal,
+paths_equal, main_slot_ok, cached_ok, seeded_equal, status_ok. Each request gets the same slot, path and cached count
+as r2 (rel-server's gear R run).
+
+**Decision rule.** If any of P1-P5, P7 or the regression fails, the change is reverted: the release keeps a14b7b7's
+server, and the limitation is described as diagnosed here. What the change cannot affect:
+- the exactness runs, which ran in-process without the server;
+- l131 and l522, which each sent one request to an empty server, where `_route` returns before the new condition;
+- the exactness of the restore path itself, which rel-session tested.
+
+### Amendment 2 results (measured, 11:11-11:13 UTC; server commit a6f48b4)
+
+**rt1** (`raw/rt1`): load 7.4 s, gear R with the MTP head. Each request's slot, path and reply:
+
+| Request | Slot, path (cached) | Prefill s | Decode tok/s | Reply |
+|---|---|---|---|---|
+| T1 Q1 | 0 fresh (0) | 0.41 | 79.5 (MTP, accept 0.75) | 108 tokens; text equals s3's |
+| T2 Q1 again | 0 restore at 45 (45) | 0.08 | 84.8 (plain) | text equals T1 |
+| T3 next turn | 0 live at 159 (159) | 0.18 | 82.8 (plain) | 56 tokens |
+| T4 side request | 1 fresh (0) | 0.58 | 58.5 (7 tokens) | "Traveling With Sourdough Starter" |
+| T5 T3 again | 0 restore at 170 (170) | 0.08 | 83.5 (plain) | text equals T3 |
+| T6 primes, thinking low | 1 fresh (0) | 0.34 | 100.2 (MTP, accept 0.97) | 400 tokens (length) |
+| T7 T6 again | 1 restore at 33 (33) | 0.07 | 77.9 (plain) | text and reasoning equal T6 |
+
+- P1, P3, P4, P5 hold. P2 holds through its "or live" branch: the next turn extended slot 0 exactly (live). Both
+  rules route a live request the same way, so T3 did not exercise case B of check U. T2 and T7 did exercise the new
+  condition. Under the old rule, T7 would have left slot 1: after T6 that slot was the larger one, the main slot,
+  holding 437 rows, and 33 < 0.5 × 437. T7 would then have been prefilled on slot 0, replacing the conversation
+  there. That is computed from the rule, not run.
+- P6 (descriptive): time to first token fell, from a 0.41 s prefill to 0.08 s. The decode-speed part was wrong on
+  the fast side: T2's plain decode ran 84.8 tok/s against the predicted 60-78, faster than T1's 79.5 with the MTP
+  head. On this 108-token reply the head's acceptance, 0.75, is about at its break-even. The opposite case is T6/T7:
+  with the head at acceptance 0.97 the fresh request decoded 100.2 tok/s, and its plain retry 77.9. **A retry of a
+  long, predictable reply can therefore take longer in total than the first request** (T7 5.26 s against T6 4.37 s
+  wall). That is the v1 rule that the head runs only on fresh requests, not this change; it goes into the
+  limitations.
+- P7 holds: swap-outs 43,740 -> 43,740; the server stopped on SIGTERM; least available memory 2.5 GB.
+- Not a gate, but new evidence on the release candidate: T1/T2 and T6/T7 each pair an MTP-head decode with a plain
+  decode of the same request, and the texts are equal (108 and 400 tokens, and T6/T7's reasoning too). That is
+  text equality on two requests, not a token or log-prob comparison.
+
+**Regression r3-v001** (`../2026-12-16-rel-server/raw/r3-v001`, not in the public repository yet; gear R, 11:12-11:13): rel-server's checks all hold
+(replies_equal, paths_equal, main_slot_ok, cached_ok, seeded_equal, status_ok). All 24 requests got the same slot,
+path, start, cached count, token count and reply hash as r2. Swap-outs 43,740 -> 43,740.
+
+**Decision.** The change stays. Release server: a6f48b4. The other release results stand without rerunning:
+- The exactness runs did not use the server.
+- l131 and l522 each sent one request to an empty server (slot 0, fresh at 0, in their `res.pf`).
+- ci1's smoke ran the old server; rt1 now covers the repeat on the new one.

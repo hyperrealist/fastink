@@ -40,7 +40,7 @@ as independently checkable. Methods for all of it: [METHOD.md](../METHOD.md).
 |---|---|---|
 | [Expert caching](expert-caching/README.md) | How far can a 32 GB Mac stretch context by keeping only part of a MoE's experts in memory, and what does a miss cost? | offloading SUPPORTED as a range lever; online prefetch from routing structure REFUTED as a large win; read-splitting REFUTED |
 | [Routing prediction](routing-prediction/README.md) | Can a predictor of which experts come next pay for itself on this device? | learned predictors beat the training-free baseline on development prompts; the most accurate one loses to a cheaper one (overhead); held-out confirmation ONGOING |
-| [Prefill](prefill/README.md) | Where does long-prompt prefill time go, and which speed-ups keep the arithmetic bit-identical? | BF16 routed experts REFUTED; BF16 scratch for dense projections mostly exact; larger MoE batches exact only with per-chunk routing |
+| [Prefill](prefill/README.md) | Where does long-prompt prefill time go, and which speed-ups keep the arithmetic bit-identical? | BF16 routed experts REFUTED; BF16 scratch for dense projections: bitwise equality on all 9 weights REFUTED (8 of 9), engine test pending; larger MoE batches exact only with per-chunk routing |
 | [Exactness](exactness/README.md) | What does "exact" mean here, how is it tested, and what broke it? | release claim SUPPORTED at 8k and 32k; three failures and their diagnoses |
 | [Long context](long-context/README.md) | Can 512k tokens of BF16 K/V fit next to the model on 32 GB without swap? | SUPPORTED on one run per depth; where the memory goes, and what we got wrong |
 | [Open questions](open-questions.md) | What we do not know yet, including ideas we have not tried | |
@@ -56,6 +56,7 @@ Two working documents are published as they are kept, with small edits for priva
 
 ## Not here, and why
 
-- Held-out prompt sets and their contents: they are kept unread for confirmations that have not run.
+- Held-out prompt sets and their contents: they are kept for confirmations that have not run. One of them (ho2) was
+  read once for routing traces on 2026-12-12, so it counts as held-out for candidates only (anomaly register, X1).
 - Raw session telemetry from real use: it holds private conversations.
 - Notes on other people's engines that were shared with us privately.

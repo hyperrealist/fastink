@@ -1,6 +1,6 @@
 # Release: elastic expert residency, design (2026-12-16, branch `release`)
 
-> Working design notes as of 2026-12-16, published as kept in our working repository on 2026-12-17, with edits for privacy only (listed at the end).
+> Working design notes as of 2026-12-16, published as kept in our working repository on 2026-12-17, with edits for privacy and one marked correction (listed at the end).
 > References of the form `ev:path@commit` point into that repository, which is not public yet; treat them as
 > our own report until the folders are published.
 
@@ -122,7 +122,9 @@ at a fresh request and by at least 2 steps. The mid-request crossing is not buil
 the request, and decode stops at it. E1 (22f8f68) tests the switch, the shrinks, a grow and the exactness.
 
 **Exactness:** every gear and every C is token-exact against stock (measured for offload2 at dev contexts, 855/855;
-for resize, R1 in E3-final). The new checks: a conversation that crosses several resizes gives the same tokens as one
+for resize, R1 in E3-final). *[Correction, 2026-12-17: this overstated the evidence. The 855 runs were offload2 at
+pools of 20, 30 and 40 % on 54 development prompts, and their tokens were compared with a capture made by the
+resident fastink engine, not with stock mlx-vlm; not every gear or C was tested. See research/exactness.]* The new checks: a conversation that crosses several resizes gives the same tokens as one
 fixed-gear run of the same text, and the same as stock where stock fits.
 
 ## 5. Reserve and pressure (built 2c2b51c; constants provisional until E1/E2)
@@ -182,3 +184,4 @@ What "restore" means in the server, and what each case needs (design, 2026-12-16
 ## Edits for publication
 
 - The objective's source document and a smoke run's prompt-set name replaced by descriptions; two mentions of the project owner reworded.
+- 2026-12-17: one correction in section 4 (exactness), marked in place.

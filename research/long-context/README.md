@@ -4,8 +4,10 @@
 K/V precision, next to the model, with no swap and no cache spilled to the SSD, and still produce the reference's
 numbers?
 
-**Verdict: SUPPORTED on one run per depth.** The release's 128k and 512k runs finished without swap (below). One
-run per depth is a demonstration, not a distribution of outcomes.
+**Verdict, fitting: SUPPORTED on one run per depth.** The release's 128k and 512k runs finished without swap
+(below). One run per depth is a demonstration, not a distribution of outcomes. **Verdict, the reference's numbers:
+not tested at these depths on the release.** The release's exactness test stops at 32k (see
+[exactness](../exactness/README.md)); token equality to 216k was measured on earlier commits only.
 
 ## The budget
 

@@ -45,8 +45,9 @@ NL, NE = 40, 256
 # K/V rows reserved for the reply when a request starts (Claude Code asks for max_tokens 32000: 0.68 GB of rows);
 # a longer reply grows the buffers as it decodes.
 DECODE_ROOM = int(os.environ.get("Q4_DECODE_ROOM", 4096))
-# A request goes to the largest slot (the main conversation) when it extends it, or when rolling it back keeps at least
-# this share of it; otherwise to the other slot.
+# A request goes to the largest slot (the main conversation) when it extends it, when rolling it back keeps at least
+# this share of it, or when it rolls back only the main slot's last reply (a retry, or the next turn after a reply
+# longer than its prompt); otherwise to the other slot.
 MAIN_KEEP = 0.5
 
 
@@ -149,6 +150,9 @@ class Worker:
         self.session = session
         self.slots = [session.Session(model, proc, g=g, off=off) for _ in range(int(self.opts.get("slots", 2)))]
         self.slot_used = [0.0] * len(self.slots)
+        # per slot: where its last request's reply began (the generation-prompt mark, else the prompt's length); None
+        # while a request on it has not finished
+        self.slot_tail = [None] * len(self.slots)
         self.model, self.S, self.off = model, S, off
         self.elastic = None
         if self.opts.get("elastic"):
@@ -165,7 +169,8 @@ class Worker:
     # ---------------------------------------------------------------- routing between slots
     def _route(self, ids):
         """-> slot index. A slot the request extends; else the main (largest) slot when rolling it back keeps at least
-        MAIN_KEEP of it; else the other slot that keeps the most; else the least recently used."""
+        MAIN_KEEP of it or discards only its last reply; else the other slot that keeps the most; else the least
+        recently used."""
         plans = [s.plan(ids) if s.cache is not None else ("fresh", 0, None) for s in self.slots]
         for i, (path, p, _) in enumerate(plans):
             if path == "live":
@@ -175,7 +180,8 @@ class Worker:
         if sizes[main] == 0:
             return main
         path, p, _ = plans[main]
-        if path == "restore" and p >= MAIN_KEEP * sizes[main]:
+        if path == "restore" and (p >= MAIN_KEEP * sizes[main]
+                                  or (self.slot_tail[main] is not None and p >= self.slot_tail[main])):
             return main
         rest = [i for i in range(len(self.slots)) if i != main] or [main]
         best = max(rest, key=lambda i: plans[i][1])
@@ -227,9 +233,11 @@ class Worker:
         emit = job["emit"]
         mx.reset_peak_memory()
         tw = time.time()
+        self.slot_tail[i] = None
         r = slot.generate(ids, max_tokens, mark=mark, pin=pins, on_token=lambda t: bool(emit(t)),
                           head=self.spec_on, sample=sample, room=DECODE_ROOM)
         self.slot_used[i] = time.monotonic()
+        self.slot_tail[i] = mark[0] if mark else N
         n = len(r["tokens"])
         ttft = r["ttft_s"] if r["ttft_s"] is not None else r["total_s"]
         note = f" | slot {i} {r['path']} at {r['start']}"

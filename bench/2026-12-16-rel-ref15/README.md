@@ -5,11 +5,13 @@ Registered before any run of these scripts.
 ## Why
 
 The release claims exact execution at 524,288 tokens against stock mlx-vlm 0.8.3 (greedy, BF16 K/V, the same oQ4e
-weights). On this Mac, stock `generate` runs out of memory past about 32k. Its indexer tail adds about 16–19 KB per
+weights). *[Note, 2026-12-17: this was the aim when the plan was written. v0.0.1 claims exactness at 8,192 and
+32,768 tokens only; see Amendment 3, "Scope today".]* On this Mac, stock `generate` runs out of memory past about 32k. Its indexer tail adds about 16–19 KB per
 token of context to every chunk (mtp0 smokes, Dec 9: a 25.95 GB peak at 32k, out of memory at 64k). So the usual
 check, stock against ours with equal hashes, stops at 32k.
 
-**The design is in the scratchpad plan; this is the short form.**
+**The design is in the scratchpad plan; this is the short form.** *[Note, 2026-12-17: that plan was a private working
+file and is not published. This README is the registered plan.]*
 
 `ref_driver.py` runs stock's own modules **one layer at a time**:
 - For each layer l = 0..39:
@@ -152,7 +154,9 @@ our gates compare against stock `generate`, which takes it.
 - `cmp.py` output: `raw/a2/A_8192_cmp.json`, `raw/a2/A_32768_cmp.json`. Swap-outs 43,740 before and after both runs.
 - L's time: 48.1 s at 8k, 118.7 s at 32k (S's TTFT was 28.3 and 95.4 s).
 - **Ties.** The reference's smallest top-2 margin is exactly 0 at both depths: p 181 at 8k (ids 198 and 369), p 21 at
-  32k (5423 and 18014). Both arms took the lower id, as `argmax` does. A tie in bf16 logprobs is decided by
+  32k (5423 and 18014). *[Note, 2026-12-17: these are the first ties only (`cmp.py` reports the first smallest
+  margin). There are 8 in all: 8k p181 and p202, 32k p21, p51, p64, p67, p85 and p163, each taken as the lower id by
+  both arms; see `../2026-12-17-rel-v001/README.md`, Exactness.]* Both arms took the lower id, as `argmax` does. A tie in bf16 logprobs is decided by
   arithmetic down to the last bit, so token equality "with margins" would be no evidence at those positions. The
   claim stays bitwise.
 - Memory model for stage C, from the two L runs (computed): peak ≈ 2.03 GB + 32.0 KB per prompt token, so about 6.2,
@@ -239,4 +243,7 @@ resident, where no predictor runs. The run's `loaded` and `elastic` rows record 
 **Scope today.** The release asks for exactness at 8,192 and 32,768 only. The 131k-522k rungs of the ladder are
 deferred, not dropped. Runs go to `raw/bc2`, and `cmp.py raw/a2/L_D.jsonl raw/bc2/E_D.jsonl C_D` compares each with
 stage A's layer-streamed reference L. That comparison is valid while the engine's tokens equal stock S's, which
-`cmp.py` reports. The `raw/bc` runs stay as recorded.
+`cmp.py` reports. The `raw/bc` runs stay as recorded. They are three, not two: after E_8192 and E_32768 had failed, the chain had
+already started E_131072 (`raw/bc/E_131072.jsonl`, `mem_E_131072.jsonl`). It loaded the model and wrote its prompt
+and `pre` rows, and was stopped by hand about 37 s later, before any token, once the hook fault above was found. Not
+used: it would have failed the same way, and 131k left the scope today.

@@ -18,7 +18,8 @@ registered before the run, has not run. v0.0.1 ships without a predictor (`--pre
 | `f16` | `rt8_lmap`'s table for layers 1-8; for 9-39 the linear map's top 16, filtered by a small MLP | fitted on development prompts |
 
 All of them run on the GPU inside the decode step and only decide which reads to issue. They do not change what is
-computed, so the output stays the same: tokens equal the no-prediction engine's in 855 of 855 runs (measured).
+computed, so the output stays the same: in the engine comparison below, every arm's token ids equalled a reference
+capture recorded on the all-resident engine, in 855 of 855 runs (measured).
 
 ## How the work went
 
@@ -32,7 +33,8 @@ computed, so the output stays the same: tokens equal the no-prediction engine's 
    was worth more than finding more of the misses: on this device, wasted reads cost more than they save. That
    pointed to `f16`'s filter. In the simulator, on prompts held out from fitting, `f16` with learned retention beat
    `lens8` by 5-8 % (a registered result, computed).
-4. **The engine disagreed (measured, registered).** The engine comparison (855 runs at pools of 20, 30 and 40 %,
+4. **The engine disagreed (measured, registered).** The engine comparison (855 runs: 810 analysed at pools of 20, 30 and 40 %, plus 21 warm-up runs and
+   24 repeat runs for the noise estimate;
    about 13 hours, 2026-12-15) gave:
 
 | Throughput ratio (pool 20 / 30 / 40 %) | Measured | Registered expectation |
@@ -43,7 +45,8 @@ computed, so the output stays the same: tokens equal the no-prediction engine's 
 | `f16` / `rt8_lmap` | 0.959 / 0.949 / 0.937 | at least +1.5 % at 30 and 40 %: **REFUTED**, `f16` is 5-6 % behind |
 
    95 % intervals were about ±0.005-0.013 on these ratios; noise from 12 repeated pairs: median |log difference|
-   0.0064. One run of 810 planned was not used (the GPU clock fell below the 1,000 MHz rule). Medians at a 30 %
+   0.0064. 803 of the 810 analysed runs were used: one run had the GPU clock below the 1,000 MHz rule, and the
+   registered analysis then drops that prompt (all 7 arms) at the 30 % pool. Medians at a 30 %
    pool: 39.9 ms per token for `none`, 37.9 for `lens8`, 33.5 for `rt8_lmap`, 35.3 for `f16`.
 
 **Why `f16` lost: its own cost.** With the predictor running but issuing nothing, the added time per token at a

@@ -10,8 +10,10 @@ MacBook Pro, with:
 
 - **Up to 524,288 tokens of context** with the K/V cache in BF16. No added quantization of weights or K/V, no K/V on
   disk, and no swap in the runs below.
-- **Exact output.** At the depths tested, every log-probability vector the engine produces is bit-identical to stock
-  mlx-vlm 0.8.3's (details and limits under [Exactness](#exactness)).
+- **Exact output, in the tested configuration.** With all experts resident and plain greedy decoding, on one
+  untemplated prompt each at 8,192 and 32,768 tokens, the engine's log-probability vectors at 256 generated positions
+  hash equal to stock mlx-vlm 0.8.3's, and the tokens agree. Other configurations are not claimed for this release
+  (details and limits under [Exactness](#exactness)).
 - **Elastic expert residency.** All 10,240 routed experts stay in memory while they fit. When a long conversation's
   K/V needs the room, the engine keeps a pool of experts in memory and reads the rest from the SSD on demand. It
   writes no K/V or cache to disk (the process wrote 53 KB and 2.7 MB during the two long runs below; those bytes are
@@ -22,28 +24,37 @@ It is one person's research engine, tested on one machine. Expect rough edges.
 
 ## Results on the release candidate
 
-One run per configuration on 2026-12-17: preliminary measurements, not distributions. Machine: MacBook Pro, M1 Max
-(32-core GPU), 32 GB, macOS 26.7.3, on AC power. Engine commit `a14b7b7` (the freeze) plus the launcher files.
+One run per configuration on 2026-12-17 (the exactness check's stock and reference runs on 2026-12-16): preliminary
+measurements, not distributions. Machine: MacBook Pro, M1 Max
+(32-core GPU), 32 GB, macOS 26.7.3, on AC power. Engine commit `a14b7b7` (the freeze) plus the launcher files, and
+one later fix to the server's choice of cache slot (`a6f48b4`, tested by the retry run below; it cannot change the
+other rows: the exactness runs did not use the server, and the long runs sent one request each to an empty server).
+Commit hashes here and under `bench/` are from the development repository, which is not public; the files they name
+are in this repository.
 Expert predictor `none` (what you get). Raw data, scripts and the plan written before the runs:
 [bench/2026-12-17-rel-v001](bench/2026-12-17-rel-v001/README.md) and
 [bench/2026-12-16-rel-ref15](bench/2026-12-16-rel-ref15/README.md).
 
 | Run | Prompt | Result |
 |---|---|---|
-| Smoke (server, HTTP) | 50 tokens, chat | 108-token reply at 79-85 tok/s (58 tok/s on the first request after a fresh install); the repeated request and the Anthropic endpoint give the same text (the repeat was prefilled again, see limitations) |
+| Smoke (server, HTTP) | 50 tokens, chat | 108-token reply at 79-85 tok/s (58 tok/s on the first request after a fresh install); the repeated request and the Anthropic endpoint give the same text (this server version prefilled the repeat again; fixed, next row) |
+| Retry (server, HTTP, after the fix) | 37-175 tokens, chat | an identical repeat reuses its cache: 45 of 50 tokens cached, prefill 0.08 s against 0.41 s, same text; a thinking request's repeat stays on its slot (same text and reasoning, 400 tokens); a side request takes the second slot; no swap |
 | Exactness 8k | 8,192 tokens | 256/256 log-prob vectors and tokens equal to stock |
 | Exactness 32k | 32,768 tokens | 256/256 log-prob vectors and tokens equal to stock |
 | Long context 128k | 130,997 tokens | gear R with MTP head; passphrase on the first line; time to first token 247.6 s (529 tok/s); decode 62.9 tok/s over 474 tokens; peak footprint 26.2 GB; SSD read 13.3 GB, written 53 KB; no swap |
 | Long context 512k | 522,225 tokens | gear O (pool of 54 % of the experts), no MTP head; passphrase on the first line; time to first token 1,387.6 s (376 tok/s); decode 44.5 tok/s over 513 tokens; peak footprint 26.3 GB; SSD read 3.79 TB, written 2.7 MB; no swap |
 
 The long-context runs ask for a passphrase hidden at 37 % of a document (mlx-vlm's own source code), then for a
-technical overview of the code; the replies are in the raw data. Decode speed in the table is the server's own count
-(tokens after the first, over the time since the first).
+technical overview of the code; the replies are in the raw data. Decode speed in the table is the client's count: tokens after
+the first, over the time since the first token arrived. Computed the server's way (completion tokens over the time
+after the first token) from the same rows it is 62.57 and 44.10 tok/s, 0.5-0.9 % lower.
 
-At 512k, decode speed depends on the text, because it sets how many experts miss the pool. The 44.5 tok/s above is
-for this English reply (7.2 misses per token). We predicted 22-30 tok/s from earlier runs on an older commit that
-continued raw source code at a smaller pool and decoded at 30 tok/s; this run beat its prediction, and we have not
-tested why. Expect something between those figures. In the 512k run the least available memory fell to 1.35 GiB,
+At 512k, decode speed depends on the text, because the text sets how many experts miss the pool. The 44.5 tok/s
+above is for this English reply (7.2 misses per token). We had predicted 22-30 tok/s. The prediction came from
+earlier runs on an older commit that continued raw source code with a smaller pool and the learned expert predictor
+`rt8_lmap`, which is not distributed; they decoded at 30 tok/s. This run beat its prediction, and we have not tested
+why. One run of one text gives no range: continuing source code at this depth with the shipped `none` predictor may
+well run below 30 tok/s. In the 512k run the least available memory fell to 1.35 GiB,
 below the planner's 1.5 GiB reserve, without swapping: the reserve is a plan, not a guarantee.
 
 ## Requirements
@@ -101,7 +112,8 @@ curl -s http://127.0.0.1:8080/v1/chat/completions -H 'content-type: application/
   to give the same tokens as plain decoding (checked on earlier commits, not on the release candidate; see
   Exactness). Unset parameters take the model's defaults (1.0, top_p 0.95, top_k 20).
 - **Conversations.** Two cache slots. A request that extends a cached conversation only prefills the new tokens;
-  one that shares a prefix rolls back to an in-memory snapshot. Nothing is written to disk.
+  one that shares a prefix rolls back to an in-memory snapshot (a retry rolls back to the start of the reply). Side
+  requests that share little with the main conversation go to the second slot. Nothing is written to disk.
 - **Security.** Nothing is authenticated; the server listens on 127.0.0.1. See [SECURITY.md](SECURITY.md).
 
 ## Reproduce a benchmark
@@ -129,7 +141,8 @@ The planner ([fastq4/elastic.py](fastq4/elastic.py)) picks a gear before each re
 available, keeping 1.5 GiB in reserve:
 
 - **R:** every routed expert resident (18.1 GB) plus the MTP head. Fastest. Used while the request's K/V fits next to
-  them; about 130k tokens on this machine.
+  them; about 130k tokens on this machine. The 131k run came close to that edge: its least available memory was
+  1.52 GiB, 0.02 GiB above the reserve.
 - **O(k):** the routed experts live in a pool of 512·k − 128 records (k = 1 to 20; k = 10 holds half of them).
   Misses are read from the SSD with `pread`. The pool shrinks as the conversation's K/V grows, down to k = 6 (30 %),
   and a request that would not fit even then is refused with a "prompt is too long" error instead of swapping. Going
@@ -147,12 +160,14 @@ fastink patches mlx-vlm 0.8.3's Qwen4 model at run time; no library file is chan
 
 - **Decode:** fused Metal kernels for the hyper-connections, the router, the MoE experts, the Gated DeltaNet layers,
   the n-gram (PLE) layer, and Qwen Sparse Attention's indexer, selection and attention, each checked bit-exact
-  against stock one-token decode.
+  against stock one-token decode when it was added (earlier commits; the release candidate's own test is under
+  Exactness).
 - **N-gram embedding:** the host reads each step's table rows from the SSD while the GPU runs the step.
 - **Prefill:** 2,048-token chunks through stock's arithmetic, with K/V written in place into preallocated buffers,
-  split sparse-attention kernels and routed-expert gather kernels, all bit-identical to stock at the same chunking.
-- **MTP:** the model's own multi-token-prediction head proposes one token per round; an exact verify pass accepts
-  or rolls back, and the loop switches to plain decoding when acceptance drops.
+  split sparse-attention kernels and routed-expert gather kernels, each bit-identical to stock at the same chunking
+  when it was added (earlier commits).
+- **MTP:** the model's own multi-token-prediction head proposes one token per round; a verify pass built to be exact
+  (tested on earlier commits) accepts or rolls back, and the loop switches to plain decoding when acceptance drops.
 - **Experts:** `fastq4/offload2.py` and its C helper keep the pool, read misses and track residency.
 
 Module-by-module notes are in each file's docstring. [fastq4/stack.py](fastq4/stack.py) installs the default stack.
@@ -162,9 +177,10 @@ Module-by-module notes are in each file's docstring. [fastq4/stack.py](fastq4/st
 What is claimed, and only this:
 
 - **Tested:** at 8,192 and 32,768 prompt tokens (an untemplated prefix of mlx-vlm 0.8.3's source code, greedy), the
-  engine's full BF16 log-probability vector (248,320 values) at each of 256 generated positions has the same SHA-256
-  as stock mlx-vlm 0.8.3 with BF16 K/V on the same weights, and all 256 tokens agree. At both depths the reference
-  has exact ties between the top two tokens (positions 181 and 21), broken the same way.
+  engine's full BF16 log-probability vector (248,320 values) at each of 256 generated positions has the same
+  SHA-256 prefix (the first 64 bits) as stock mlx-vlm 0.8.3 with BF16 K/V on the same weights, and all 256 tokens agree. The reference has 8 positions
+  where the top two log-probabilities are exactly equal (2 at 8k, 6 at 32k); the engine chose the same token at all
+  8.
 - **Engine configuration:** the plain decode path (MTP off) in gear R, the release's environment variables.
 - **Reference:** stock mlx-vlm 0.8.3 run layer by layer ([ref_driver.py](bench/2026-12-16-rel-ref15/ref_driver.py))
   so that it fits past 32k. At 8k and 32k this driver matched stock `stream_generate` in all 256 log-prob hashes and
@@ -183,16 +199,21 @@ such. "Exact" never means equal to the unquantized model: the weights are the 4-
 - **The expert predictor is not distributed.** The pool gear loads experts on demand (least recently used). A learned
   predictor (`--predictor rt8_lmap`) was faster in earlier tests but its data files are not part of this release.
 - **Long context is for one conversation at a time.** Past about 490k tokens, a request on the second slot (a title,
-  a classifier call) makes the planner drop the long conversation's cache, which then has to be prefilled again. The
-  output stays exact; the time is lost.
-- **A repeated identical request may not reuse its cache.** In the smoke test the server sent it to the idle second
-  slot and prefilled it again (same output, lost time).
+  a classifier call) makes the planner drop the long conversation's cache, which then has to be prefilled again: the
+  time is lost, and exactness at that depth is not tested.
+- **A request served from a snapshot decodes without the MTP head.** In v1 the head runs only on fresh requests.
+  A retry, or a turn that rolls back, skips the prefill but decodes plain. On short replies that can be faster
+  (84.8 against 79.5 tok/s in the retry test). On a reply the head predicts well it is slower (77.9 against 100.2),
+  so a retry of a long, predictable reply took longer in total than the first request (5.3 s against 4.4 s).
 - **Prefill is slow at depth.** The 522k prompt took 23 minutes to prefill in the pool gear, reading 3.8 TB of
   experts from the SSD (reads, not writes).
 - **The thinking default differs between endpoints** (see Run).
-- **The install test reused prepared weights.** A fresh clone with a new environment installed, built and passed the
-  smoke test with the same replies, but the four preparation steps were verified against the manifest rather than
-  rerun from a fresh download.
+- **The install test did not repeat the download.** A fresh clone with a new environment installed, built and passed
+  the smoke test with the same replies, using prepared model files. A second fresh clone then reran the four
+  conversion steps on the existing download (all succeeded; the interleaved table matched in all 160,003,584 rows,
+  2,048 sampled expert records matched). Its manifest check passed 70 of 72 files: the 2 were one recorded source
+  path, which pointed through the test's symlink to the download. The server was not run on those converted files,
+  and a download from scratch into `models/` is untested.
 - **The first request after a fresh install is slow** (4.2 s to prefill 50 tokens, 58 tok/s, against 0.4 s and
   78-85 tok/s afterwards). We guess a cold Metal shader cache; not tested.
 - **Docstrings cite bench folders that are not all published yet.** The release's own runs are; earlier runs will
