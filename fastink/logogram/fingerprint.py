@@ -274,7 +274,12 @@ def validate(doc, deep=True):
 
 def glyph_input(doc, token_index=0):
     """Everything the renderer may read for one token, and nothing else: model dims and that token's routing, entropies
-    and norms. Missing optional values are None. 'digest' (sha256 of this dict) seeds all procedural variation."""
+    and norms. Missing optional values are None.
+
+    'seed' is the sha256 of the dimensions and this token's layers, experts and weights only: it keys every random
+    choice, so two captures of the same computation draw the same glyph even when a derived float (an entropy summed
+    in another order) differs in its last bit. Entropies and norms only move continuous parameters. 'digest' is the
+    sha256 of everything else in this dict, for checking a drawing's full input."""
     m = doc["model"]
     tok = next((t for t in doc["tokens"] if t["index"] == token_index), None)
     if tok is None:
@@ -300,4 +305,6 @@ def glyph_input(doc, token_index=0):
                        "moe_in_l2": L.get("moe_in_l2"), "moe_out_l2": L.get("moe_out_l2")})
     g = {"num_layers": m["num_layers"], "num_experts": NE, "top_k": K, "token_index": token_index, "layers": layers}
     g["digest"] = sha256(g)
+    g["seed"] = sha256({"num_layers": m["num_layers"], "num_experts": NE, "top_k": K,
+                        "layers": [[L["layer"], L["experts"], L["weights"]] for L in layers]})
     return g

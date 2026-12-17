@@ -45,7 +45,7 @@ def main(argv=None):
                     help="light: dark ink for light backgrounds; dark: light ink for dark backgrounds")
     ap.add_argument("--size", type=int, default=1024, help="width and height attributes, and PNG pixels")
     ap.add_argument("--png", action="store_true", help="also write a PNG next to each SVG (rasteriser-dependent)")
-    ap.add_argument("--bare", action="store_true", help="no comment in the SVG (renderer version and glyph digest)")
+    ap.add_argument("--bare", action="store_true", help="no comment in the SVG (renderer version and routing seed)")
     ap.add_argument("--no-filters", action="store_true", help="no blur halo (flat ink only)")
     ap.add_argument("--fingerprint-out", metavar="FILE", help="save the captured fingerprint document")
     ap.add_argument("--redact", action="store_true",

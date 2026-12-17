@@ -1,8 +1,8 @@
 """Spec -> SVG text. Transparent background; light and dark themes differ only in ink colour.
 
 The document holds no prompt, token text, token ids, model or machine details. Unless bare=True, one comment names
-the renderer version and the glyph input's sha256 (a digest of that token's routing, entropies and norms), so the
-drawing can be checked against its fingerprint.
+the renderer version and the token's routing seed (sha256 of its experts and weights, fingerprint.glyph_input), so
+the drawing can be matched to its fingerprint.
 """
 from . import ink
 
@@ -51,7 +51,7 @@ def to_svg(spec, theme="light", size=1024, bare=False, filters=True):
            f'width="{size}" height="{size}" viewBox="{vb}" role="img" aria-label="fastink logogram">']
     if not bare:
         out.append(f"<!-- fastink logogram, renderer {spec['renderer_version']}, token {spec['token_index']}, "
-                   f"glyph input sha256 {spec['digest']} -->")
+                   f"routing seed {spec['seed']} -->")
     out.append("<defs>")
     out.append(f'<radialGradient id="cloud"><stop offset="0" stop-color="{colour}" stop-opacity="0.9"/>'
                f'<stop offset="0.45" stop-color="{colour}" stop-opacity="0.35"/>'

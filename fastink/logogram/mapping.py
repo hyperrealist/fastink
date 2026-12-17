@@ -24,7 +24,8 @@ The mapping (version 0.1):
             edge from log moe_in_l2 (the size of what it reads); uniform ring when absent
   curl      direction of curl from the expert id's parity; amounts from the seeded generator
 
-Every random choice comes from rng.Rng seeded with the glyph digest and the renderer version.
+Every random choice comes from rng.Rng seeded with the token's routing seed (dimensions, experts, weights) and the
+renderer version.
 """
 from . import RENDERER_VERSION
 from . import dmath as M
@@ -89,7 +90,7 @@ def _rot(v, rad):
 
 def build(g):
     NL, NE, K = g["num_layers"], g["num_experts"], g["top_k"]
-    root = Rng(b"fastink-logogram/" + RENDERER_VERSION.encode() + b"/" + g["digest"].encode())
+    root = Rng(b"fastink-logogram/" + RENDERER_VERSION.encode() + b"/" + g["seed"].encode())
     gap = P["gap_deg"]
     th0, th1 = gap / 2, 360.0 - gap / 2
     sec = (th1 - th0) / NL
@@ -253,7 +254,7 @@ def build(g):
             w0 = hw * 0.16
             wisps.append({"pts": wpts, "hw": [w0 * (1.0 - j2 / (len(wpts) - 1)) for j2 in range(len(wpts))]})
 
-    return {"renderer_version": RENDERER_VERSION, "digest": g["digest"], "token_index": g["token_index"],
+    return {"renderer_version": RENDERER_VERSION, "seed": g["seed"], "token_index": g["token_index"],
             "band": band, "strokes": strokes, "blobs": blobs, "dots": dots, "wisps": wisps, "clouds": clouds}
 
 

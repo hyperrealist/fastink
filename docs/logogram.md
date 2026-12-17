@@ -107,15 +107,19 @@ captured logits. The capture needs the all-resident gear (about 25 GB free); it 
 
 Identical fingerprint data and renderer version give identical SVG bytes, on any platform and Python 3.9 or later:
 every procedural choice comes from a splitmix64 generator seeded with
-sha256(`fastink-logogram/<renderer version>/<glyph digest>`), the render path uses pure-Python sin, cos, exp, log
-and powers instead of the platform's maths library, and sums use `math.fsum`. Changing `mapping.py` (the artistic
+sha256(`fastink-logogram/<renderer version>/<routing seed>`), the render path uses pure-Python sin, cos, exp, log
+and powers instead of the platform's maths library, and sums use `math.fsum`. The routing seed is the sha256 of the
+dimensions and the token's experts and weights only. Entropies and norms move continuous parameters (branching,
+dispersion, ring width) but never the random choices, so two captures of the same computation draw the same glyph
+even when an entropy was summed in another order and differs in its last bit (checked: the example and an earlier capture of the same prompt by a separate script,
+whose entropies differ in the last bit, give the same SVG bytes for every token). Changing `mapping.py` (the artistic
 interpretation) changes the artwork, so it bumps `RENDERER_VERSION` and the golden hash in the tests. PNG files
 depend on the rasteriser (anti-aliasing, blur) and are not byte-reproducible; the SVG is the artwork.
 
 ## Privacy
 
 The SVG contains no prompt, no generated text, no token ids and no model or machine details; unless `--bare`, one
-comment names the renderer version and the glyph digest. A saved fingerprint (`--fingerprint-out`) does contain the
+comment names the renderer version, the token index and the routing seed. A saved fingerprint (`--fingerprint-out`) does contain the
 prompt and the generated text; `--redact` removes them (and token ids, pieces and prompt routing) and keeps
 everything the drawing needs, so a redacted fingerprint draws the same glyph and keeps the same `routing_sha256`.
 

@@ -23,7 +23,7 @@ from fastink.logogram import RENDERER_VERSION, fingerprint as F, render as R  # 
 EXAMPLE = os.path.join(ROOT, "docs", "logogram", "example-fingerprint.json")
 # sha256 of render(example, token 0, light) with renderer 0.1.0. A change here is a change of the artwork: bump
 # RENDERER_VERSION and update the value (and the example SVGs in docs/logogram/).
-GOLDEN = {("0.1.0", 0, "light"): "PENDING"}
+GOLDEN = {("0.1.0", 0, "light"): "b95c51f9584d5b553e8d749ed312d03aa8071dedb781c55c4b817a8ff76b4ed6"}
 
 
 def sha(s):
@@ -139,6 +139,24 @@ class Determinism(unittest.TestCase):
         L["experts"][0] = next(x for x in range(64) if x not in L["experts"])
         e.pop("integrity")
         self.assertNotEqual(R.render(d), R.render(e))
+
+    def test_last_bit_of_derived_floats_does_not_change_glyph(self):
+        """Two captures of one computation can differ in the last bit of an entropy (Python 3.12 changed how sum()
+        adds floats) or a norm; the random choices are keyed by the routing alone, so the drawing stays the same."""
+        docs = [synthetic()] + ([example()] if os.path.exists(EXAMPLE) else [])
+        for d in docs:
+            e = copy.deepcopy(d)
+            e.pop("integrity", None)
+            n = 0
+            for t in e["tokens"]:
+                for L in t["layers"]:
+                    for k in ("router_entropy_nats", "topk_entropy_nats", "moe_in_l2", "moe_out_l2"):
+                        if L.get(k) is not None:
+                            L[k] = math.nextafter(L[k], math.inf)
+                            n += 1
+            self.assertGreater(n, 0)
+            for tok in (0, 1):
+                self.assertEqual(R.render(d, tok), R.render(e, tok))
 
 
 class Integrity(unittest.TestCase):
