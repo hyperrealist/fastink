@@ -1,0 +1,21 @@
+#!/bin/sh
+# fastink command line.  usage: bin/fastink logogram [PROMPT | --from FILE] -o OUT.svg [options]
+# With the Qwen4 environment (.venv-qwen4) present, commands run through scripts/q4_run.py, which applies the fixes
+# the checkpoint needs; without it, rendering saved fingerprints still works with any Python 3.9+.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+cmd=${1:-}
+case "$cmd" in
+  logogram)
+    shift
+    PY="${FASTINK_PYTHON:-$ROOT/.venv-qwen4/bin/python}"
+    if [ -x "$PY" ]; then
+      PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" "$ROOT/scripts/q4_run.py" -m fastink.logogram "$@"
+    fi
+    PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m fastink.logogram "$@"
+    ;;
+  *)
+    echo "usage: bin/fastink logogram [PROMPT | --from FILE] -o OUT.svg [--theme light|dark|both] [--png] [...]" >&2
+    echo "       bin/fastink logogram --help" >&2
+    exit 2
+    ;;
+esac
