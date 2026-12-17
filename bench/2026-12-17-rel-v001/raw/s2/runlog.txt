@@ -1,0 +1,16 @@
+--- server.log
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+loading model...
+loaded in 7.2 s: R, MTP head; elastic; MLX active 19.54 GiB; start: {'avail': 24290738176, 'reserve': 1610612736, 'transient': 1849990160, 'r_needs': 21579996176}
+serving qwen4-ext-il on http://127.0.0.1:8091/v1 (OpenAI) and /v1/messages (Anthropic)
+[chatcmpl-1e1b9ab3de3747b491118b55] prompt 49 (cached 0) prefill 0.42s | gen 160 @ 84.1 tok/s | length | slot 0 fresh at 0 | gear R | MTP accept 0.7969 | MLX peak 20.1 GiB
+[chatcmpl-5bb1339a4ae74fdbb2ae77ea] prompt 49 (cached 0) prefill 0.32s | gen 160 @ 84.8 tok/s | length | slot 1 fresh at 0 | gear R | MTP accept 0.7969 | MLX peak 20.4 GiB
+[chatcmpl-8c7029a5c7db43689d10d302] prompt 38 (cached 13) prefill 0.42s | gen 16 @ 82.6 tok/s | length | slot 1 restore at 13 | gear R | MLX peak 20.9 GiB
+[msg_d0d83102820849a38a492f12] anthropic prompt 50 (cached 0, hints {'system': 13, 'env': 13, 'gen': 45}, effort none) prefill 0.33s | gen 108 @ 80.9 tok/s | end_turn | slot 1 fresh at 0 | gear R | MTP accept 0.7547 | MLX peak 20.4 GiB
+~/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '
+--- client.log
+{"kind": "openai_q1", "wall_s": 2.352, "text": "A mixture-of-experts layer routes each token to only a small subset (", "finish": "length", "usage": {"prompt_tokens": 49, "completion_tokens": 160, "total_tokens": 209, "prompt_tokens_details": {"cached_tokens": 0}, "timings": {"prefill_s": 0.417, "decode_s": 1.903, "decode_tok_per_s": 84.08, "peak_gpu_gb": 21.57}}}
+{"kind": "openai_q1_again", "wall_s": 2.227, "text": "A mixture-of-experts layer routes each token to only a small subset (", "finish": "length", "usage": {"prompt_tokens": 49, "completion_tokens": 160, "total_tokens": 209, "prompt_tokens_details": {"cached_tokens": 0}, "timings": {"prefill_s": 0.316, "decode_s": 1.886, "decode_tok_per_s": 84.82, "peak_gpu_gb": 21.89}}}
+{"kind": "openai_q2", "wall_s": 0.691, "text": "391", "finish": "length", "usage": {"prompt_tokens": 38, "completion_tokens": 16, "total_tokens": 54, "prompt_tokens_details": {"cached_tokens": 13}, "timings": {"prefill_s": 0.425, "decode_s": 0.194, "decode_tok_per_s": 82.64, "peak_gpu_gb": 22.41}}}
+{"kind": "anthropic_q1", "wall_s": 1.701, "text": "A mixture-of-experts model has a large total parameter count but only activates a small subset of those parameters (a few experts) per token, so the number of weight bytes that must be read from memory for each forward pass is far smaller than in a dense model where every parameter participates in every token's computation. This means the memory-bandwidth cost per token scales with the *active* parameter count rather than the total, allowing a MoE to offer the capacity of a much larger model at roughly the bandwidth footprint of a smaller one.", "stop": "end_turn", "usage": {"input_tokens": 50, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0, "output_tokens": 108}}

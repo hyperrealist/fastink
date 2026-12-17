@@ -837,6 +837,10 @@ def canonicalize_messages(msgs):
 
 
 def make_handler(worker):
+    # Another model's chat format (fastink.server_q4.Dialect): render(request) -> (ids, hints), parser(on_delta, hints)
+    dialect = getattr(worker, "dialect", None)
+    sampling = getattr(worker, "sampling", {})  # the model's defaults for top_p / top_k a request leaves unset
+
     class H(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
 
@@ -933,7 +937,10 @@ def make_handler(worker):
 
         def _count_tokens(self):
             try:
-                ids, _ = anthropic_api.render(worker.tok, self._body(), worker.default_effort, worker.effort_cap)
+                if dialect is not None:
+                    ids, _ = dialect.anthropic(self._body(), worker.default_effort, worker.effort_cap)
+                else:
+                    ids, _ = anthropic_api.render(worker.tok, self._body(), worker.default_effort, worker.effort_cap)
             except Exception as e:  # noqa: BLE001
                 return self._aerr(400, "invalid_request_error", f"bad request: {e}")
             self._json(200, {"input_tokens": len(ids)})
@@ -941,9 +948,12 @@ def make_handler(worker):
         def _messages(self):
             try:
                 req = self._body()
-                ids, hints = anthropic_api.render(worker.tok, req, worker.default_effort, worker.effort_cap)
-                ids = text_only(ids, anthropic_api.cap_effort(anthropic_api.effort_for(req, worker.default_effort),
-                                                              worker.effort_cap))
+                if dialect is not None:
+                    ids, hints = dialect.anthropic(req, worker.default_effort, worker.effort_cap)
+                else:
+                    ids, hints = anthropic_api.render(worker.tok, req, worker.default_effort, worker.effort_cap)
+                    ids = text_only(ids, anthropic_api.cap_effort(anthropic_api.effort_for(req, worker.default_effort),
+                                                                  worker.effort_cap))
                 if os.environ.get("INK_DUMP"):  # debugging: keep each request's body and token ids
                     os.makedirs(os.environ["INK_DUMP"], exist_ok=True)
                     with open(os.path.join(os.environ["INK_DUMP"], f"{time.time():.3f}.json"), "w") as f:
@@ -951,7 +961,8 @@ def make_handler(worker):
             except Exception as e:  # noqa: BLE001
                 return self._aerr(400, "invalid_request_error", f"bad request: {e}")
             params = {"temperature": float(req["temperature"]) if req.get("temperature") is not None else 1.0,
-                      "top_p": float(req.get("top_p") or 1.0), "top_k": int(req.get("top_k") or 0),
+                      "top_p": float(req.get("top_p") or sampling.get("top_p", 1.0)),
+                      "top_k": int(req.get("top_k") or sampling.get("top_k", 0)),
                       "max_tokens": int(req.get("max_tokens") or 4096), "seed": None}
             stops = list(req.get("stop_sequences") or [])
             model = req.get("model") or worker.model_id
@@ -988,7 +999,7 @@ def make_handler(worker):
                 if val:
                     st.delta(kind, val)
 
-            parser = Parser(worker.tok, on_delta)
+            parser = dialect.parser(on_delta, hints) if dialect is not None else Parser(worker.tok, on_delta)
 
             def emit(t):
                 parser.feed(t)
@@ -1019,11 +1030,12 @@ def make_handler(worker):
                 self.close_connection = True
                 return
             except Exception as e:  # noqa: BLE001
+                et = getattr(e, "error_type", "api_error")    # e.g. fastq4.elastic.ContextFull: 400
                 if stream:
-                    send_event("error", {"type": "error", "error": {"type": "api_error", "message": str(e)}})
+                    send_event("error", {"type": "error", "error": {"type": et, "message": str(e)}})
                     self.close_connection = True
                     return
-                return self._aerr(500, "api_error", str(e))
+                return self._aerr(getattr(e, "http_status", 500), et, str(e))
             parser.close()
             if stopper.held:
                 st.delta("content", stopper.release())
@@ -1045,8 +1057,9 @@ def make_handler(worker):
                 worker.predict(req, st.blocks, len(ids), hints, params["max_tokens"], reason)
             tps = res["completion_tokens"] / max(res["decode_s"], 1e-9)
             eff = anthropic_api.cap_effort(anthropic_api.effort_for(req, worker.default_effort), worker.effort_cap)
+            shown = hints.get("marks") if isinstance(hints, dict) else hints
             print(f"[{mid}] anthropic prompt {res['prompt_tokens']} (cached {res['cached_tokens']}"
-                  f"{', reply prefilled ahead' if res.get('ahead') else ''}, hints {hints}, effort {eff}) "
+                  f"{', reply prefilled ahead' if res.get('ahead') else ''}, hints {shown}, effort {eff}) "
                   f"prefill {res['prefill_s']:.2f}s | gen {res['completion_tokens']} @ {tps:.1f} tok/s | {reason}"
                   f"{res.get('spec', '')} | MLX peak {res['peak_gib']:.1f} GiB",
                   flush=True)
@@ -1071,13 +1084,17 @@ def make_handler(worker):
                 eff = anthropic_api.cap_effort(req.get("reasoning_effort"), worker.effort_cap)
                 if eff is not None:
                     kw["reasoning_effort"] = eff
-                ids = text_only(anthropic_api.render_chat(worker.tok, msgs, **kw), eff)
+                hints = ()
+                if dialect is not None:
+                    ids, hints = dialect.openai(req, msgs, worker.effort_cap)
+                else:
+                    ids = text_only(anthropic_api.render_chat(worker.tok, msgs, **kw), eff)
             except Exception as e:  # noqa: BLE001
                 return self._json(400, {"error": {"message": f"bad request: {e}"}})
             params = {
                 "temperature": float(req.get("temperature", 1.0) if req.get("temperature") is not None else 1.0),
-                "top_p": float(req.get("top_p") or 1.0),
-                "top_k": int(req.get("top_k") or 0),
+                "top_p": float(req.get("top_p") or sampling.get("top_p", 1.0)),
+                "top_k": int(req.get("top_k") or sampling.get("top_k", 0)),
                 "max_tokens": int(req.get("max_completion_tokens") or req.get("max_tokens") or 4096),
                 "seed": req.get("seed"),
             }
@@ -1130,7 +1147,7 @@ def make_handler(worker):
                 else:
                     send(chunk({"reasoning_content" if kind == "reasoning" else "content": val}))
 
-            parser = Parser(worker.tok, on_delta)
+            parser = dialect.parser(on_delta, hints) if dialect is not None else Parser(worker.tok, on_delta)
 
             def emit(t):
                 parser.feed(t)
@@ -1162,7 +1179,7 @@ def make_handler(worker):
                     alive()
 
             try:
-                res = worker.submit(ids, params, emit, alive=alive, tick=tick)
+                res = worker.submit(ids, params, emit, hints=hints, alive=alive, tick=tick)
             except Cancelled:
                 self.close_connection = True
                 return
@@ -1171,7 +1188,8 @@ def make_handler(worker):
                     send({"error": {"message": str(e)}})
                     self.close_connection = True
                     return
-                return self._json(500, {"error": {"message": str(e)}})
+                return self._json(getattr(e, "http_status", 500), {"error": {"message": str(e),
+                                                                             "type": getattr(e, "error_type", None)}})
             parser.close()
             if stream and stopper.held and not state["stopped"]:
                 send(chunk({"content": stopper.release()}))

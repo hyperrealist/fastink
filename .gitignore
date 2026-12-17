@@ -7,3 +7,5 @@ cache/
 telemetry/
 .claude/
 .DS_Store
+.venv-qwen4/
+*.dylib

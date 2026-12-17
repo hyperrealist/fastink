@@ -1,0 +1,76 @@
+--- E 8192 out.log (model process)
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+{"kind": "start", "t": 1797441486.361, "depth": 8192, "gen": 256, "MAX_CTX": 524288, "mlx": "0.32.5", "swapouts": 43740, "sys": {"free": 27003256832, "inactive": 2362474496, "speculative": 58736640, "purgeable": 10993664, "compressor": 1558102016, "wired": 1825996800, "swapins": 12135, "swapouts": 43740, "available": 29435461632, "level": 89}, "git": "32f61b89cad284d7a18c6cfed8d352b284eb6cca", "src": {"fastink/server_q4.py": "09b26b0540f6fee8", "fastq4/elastic.py": "97a4dc436c63ed84", "fastq4/session.py": "419c474f6e9f3d2c", "fastq4/poolload.py": "ba10bf274bc64c0e", "fastq4/offload2.py": "b465
+loaded in 7.1 s: R, MTP head; elastic; MLX active 19.54 GiB; start: {'avail': 25411485696, 'reserve': 1610612736, 'transient': 1849990160, 'r_needs': 21579996176}
+{"kind": "loaded", "t": 1797441493.535, "s": 7.2, "active": 20981600964, "peak": 21905515024, "swapouts": 43740, "sys": {"free": 4334141440, "inactive": 2846064640, "speculative": 76988416, "purgeable": 24608768, "compressor": 1557921792, "wired": 23265492992, "swapins": 12135, "swapouts": 43740, "available": 7281803264, "level": 26}, "proc": {"wired": 0, "resident": 21830025216, "footprint": 21265924080, "diskio_read": 23734816768, "diskio_written": 8192, "lifetime_max_footprint": 22217343152, "interval_max_footprint": 22217343152}, "info": {"load_s": 1.485, "drops": 14, "drop_s": 0.296, "act
+{"kind": "prompt", "t": 1797441494.311, "depth": 8192, "full_equal_e2a": true, "sha": "b9b3404e24dda6a2855e3d43168f38abbb2938c6982ab167c7cd05d8b15070dd", "first": [198, 262, 680, 25, 1697, 67921, 60, 283]}
+{"kind": "pre", "t": 1797441494.331, "swapouts": 43740, "sys": {"free": 4285431808, "inactive": 2845917184, "speculative": 82919424, "purgeable": 24608768, "compressor": 1557921792, "wired": 23265525760, "swapins": 12135, "swapouts": 43740, "available": 7238877184, "level": 26}, "proc": {"wired": 0, "resident": 21879963648, "footprint": 21315715104, "diskio_read": 23738163200, "diskio_written": 16384, "lifetime_max_footprint": 22217343152, "interval_max_footprint": 22217343152}, "active": 20981600964}
+Traceback (most recent call last):
+  File "<repo>/fastink/server_q4.py", line 288, in _loop
+    res = self._generate(job)
+          ^^^^^^^^^^^^^^^^^^^
+  File "<repo>/fastink/server_q4.py", line 229, in _generate
+    r = slot.generate(ids, max_tokens, mark=mark, pin=pins, on_token=lambda t: bool(emit(t)),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/fastq4/session.py", line 287, in generate
+    r = self._plain(ids, p, max_tokens, on_token, sample)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/fastq4/session.py", line 333, in _plain
+    for r in gen:
+             ^^^
+  File "<repo>/.venv-qwen4/lib/python3.12/site-packages/mlx_vlm/_generation_stream.py", line 18, in generate
+    value = next(iterator)
+            ^^^^^^^^^^^^^^
+  File "<repo>/.venv-qwen4/lib/python3.12/site-packages/mlx_vlm/generate/dispatch.py", line 1150, in stream_generate
+    for n, (token, logprobs) in enumerate(gen):
+                                ^^^^^^^^^^^^^^
+  File "<repo>/fastq4/generate.py", line 256, in gated_generate_step
+    c.token(tok, time.perf_counter())
+  File "<repo>/fastq4/generate.py", line 153, in token
+    raise RuntimeError(f"gate timed out on step seq {seq}: its rows were wrong")
+RuntimeError: gate timed out on step seq 10: its rows were wrong
+[error] request failed (MLX peak 20.78 GiB); now 19.54 GiB active
+{"kind": "step", "t": 1797441516.056, "p": 0, "h16": "c329cbc8103a2942", "dtype": "mlx.core.bfloat16", "shape": [1, 248320], "argmax": 19, "top_ids": [19, 18, 17, 16, 15], "top_lp": [0.0, -5.125, -9.375, -11.25, -11.75], "margin": 5.125, "tok": 19}
+{"kind": "step", "t": 1797441516.056, "p": 1, "h16": "3b8d7948d67ab1fd", "dtype": "mlx.core.bfloat16", "shape": [1, 248320], "argmax": 75, "top_ids": [75, 323, 8, 16, 74], "top_lp": [-1.5, -3.125, -3.3125, -3.3125, -3.6875], "margin": 1.625}
+{"kind": "step", "t": 1797441516.056, "p": 2, "h16": "cf77e7f90d5642e8", "dtype": "mlx.core.bfloat16", "shape": [1, 248320], "argmax": 8, "top_ids": [8, 471, 60, 1079, 478], "top_lp": [-0.125, -4.0, -4.4375, -5.0, -5.1875], "margin": 3.875}
+{"kind": "done", "t": 1797441516.063, "err": "RuntimeError('gate timed out on step seq 10: its rows were wrong')", "res": null, "n": 1, "toks": [19], "tok_sha256": "1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f", "hook_calls": 3, "hook_ps": [0, 2], "argmax_equal_tok": 1, "ttft_wall_s": 17.341, "total_s": 21.725, "elastic": [{"kind": "elastic", "slot": 0, "N": 8192, "path": "fresh", "gear": "R", "k": 21, "dropped": [], "avail": 7239450624, "k_now": 21, "rows": 8512, "cap": 10752, "have": 0, "grow": 10752, "transient": 1831518365, "k_fit": 21, "action": null, "t_apply_s": 0.0}
+~/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '
+--- E 32768 out.log (model process)
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+{"kind": "start", "t": 1797441565.746, "depth": 32768, "gen": 256, "MAX_CTX": 524288, "mlx": "0.32.5", "swapouts": 43740, "sys": {"free": 27023736832, "inactive": 2325184512, "speculative": 64339968, "purgeable": 19447808, "compressor": 1557069824, "wired": 1817821184, "swapins": 12135, "swapouts": 43740, "available": 29432709120, "level": 89}, "git": "32f61b89cad284d7a18c6cfed8d352b284eb6cca", "src": {"fastink/server_q4.py": "09b26b0540f6fee8", "fastq4/elastic.py": "97a4dc436c63ed84", "fastq4/session.py": "419c474f6e9f3d2c", "fastq4/poolload.py": "ba10bf274bc64c0e", "fastq4/offload2.py": "b46
+loaded in 7.3 s: R, MTP head; elastic; MLX active 19.54 GiB; start: {'avail': 25394937856, 'reserve': 1610612736, 'transient': 1849990160, 'r_needs': 21579996176}
+{"kind": "loaded", "t": 1797441573.125, "s": 7.4, "active": 20981600964, "peak": 21905515024, "swapouts": 43740, "sys": {"free": 4336336896, "inactive": 2824192000, "speculative": 79396864, "purgeable": 24625152, "compressor": 1557053440, "wired": 23265640448, "swapins": 12135, "swapouts": 43740, "available": 7264550912, "level": 26}, "proc": {"wired": 0, "resident": 21830008832, "footprint": 21266235424, "diskio_read": 23838220288, "diskio_written": 8192, "lifetime_max_footprint": 22217523424, "interval_max_footprint": 22217523424}, "info": {"load_s": 1.503, "drops": 15, "drop_s": 0.447, "act
+{"kind": "prompt", "t": 1797441573.883, "depth": 32768, "full_equal_e2a": true, "sha": "d74deae30af8baa7f4cad61c5a62b99d66d9a34c3943a0dc5e3004945dcd90a5", "first": [198, 262, 680, 25, 1697, 67921, 60, 283]}
+{"kind": "pre", "t": 1797441573.904, "swapouts": 43740, "sys": {"free": 4284956672, "inactive": 2824192000, "speculative": 85245952, "purgeable": 24625152, "compressor": 1557053440, "wired": 23265673216, "swapins": 12135, "swapouts": 43740, "available": 7219019776, "level": 26}, "proc": {"wired": 0, "resident": 21879947264, "footprint": 21316026448, "diskio_read": 23841452032, "diskio_written": 16384, "lifetime_max_footprint": 22217523424, "interval_max_footprint": 22217523424}, "active": 20981600964}
+Traceback (most recent call last):
+  File "<repo>/fastink/server_q4.py", line 288, in _loop
+    res = self._generate(job)
+          ^^^^^^^^^^^^^^^^^^^
+  File "<repo>/fastink/server_q4.py", line 229, in _generate
+    r = slot.generate(ids, max_tokens, mark=mark, pin=pins, on_token=lambda t: bool(emit(t)),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/fastq4/session.py", line 287, in generate
+    r = self._plain(ids, p, max_tokens, on_token, sample)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/fastq4/session.py", line 333, in _plain
+    for r in gen:
+             ^^^
+  File "<repo>/.venv-qwen4/lib/python3.12/site-packages/mlx_vlm/_generation_stream.py", line 18, in generate
+    value = next(iterator)
+            ^^^^^^^^^^^^^^
+  File "<repo>/.venv-qwen4/lib/python3.12/site-packages/mlx_vlm/generate/dispatch.py", line 1150, in stream_generate
+    for n, (token, logprobs) in enumerate(gen):
+                                ^^^^^^^^^^^^^^
+  File "<repo>/fastq4/generate.py", line 256, in gated_generate_step
+    c.token(tok, time.perf_counter())
+  File "<repo>/fastq4/generate.py", line 153, in token
+    raise RuntimeError(f"gate timed out on step seq {seq}: its rows were wrong")
+RuntimeError: gate timed out on step seq 10: its rows were wrong
+[error] request failed (MLX peak 21.50 GiB); now 19.54 GiB active
+{"kind": "step", "t": 1797441635.242, "p": 0, "h16": "a2f3644c87c0005b", "dtype": "mlx.core.bfloat16", "shape": [1, 248320], "argmax": 2168, "top_ids": [2168, 638, 12102, 3928, 318], "top_lp": [0.0, -12.25, -13.8125, -14.5625, -14.625], "margin": 12.25, "tok": 2168}
+{"kind": "step", "t": 1797441635.242, "p": 1, "h16": "88170f51a43422df", "dtype": "mlx.core.bfloat16", "shape": [1, 248320], "argmax": 28, "top_ids": [28, 8, 11, 5675, 62], "top_lp": [-2.5625, -2.625, -2.6875, -3.625, -3.875], "margin": 0.0625}
+{"kind": "step", "t": 1797441635.243, "p": 2, "h16": "4459b2d7831fe598", "dtype": "mlx.core.bfloat16", "shape": [1, 248320], "argmax": 8, "top_ids": [8, 11, 578, 681, 5675], "top_lp": [-0.25, -2.0, -4.125, -6.0625, -6.1875], "margin": 1.75}
+{"kind": "done", "t": 1797441635.25, "err": "RuntimeError('gate timed out on step seq 10: its rows were wrong')", "res": null, "n": 1, "toks": [2168], "tok_sha256": "fb9449739d906668b45f66a0d8496f852160e7d96b7059a27779c8554e9cc7d4", "hook_calls": 3, "hook_ps": [0, 2], "argmax_equal_tok": 1, "ttft_wall_s": 56.96, "total_s": 61.338, "elastic": [{"kind": "elastic", "slot": 0, "N": 32768, "path": "fresh", "gear": "R", "k": 21, "dropped": [], "avail": 7219642368, "k_now": 21, "rows": 33088, "cap": 35328, "have": 0, "grow": 35328, "transient": 1849990160, "k_fit": 21, "action": null, "t_apply_s": 0.
+~/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 1 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

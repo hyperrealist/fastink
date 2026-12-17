@@ -1,0 +1,29 @@
+{
+ "ref": "bench/2026-12-16-rel-ref15/raw/a2/L_8192.jsonl",
+ "other": "bench/2026-12-16-rel-ref15/raw/bc2/E_8192.jsonl",
+ "steps_ref": 256,
+ "steps_other": 256,
+ "compared": 256,
+ "h16_equal": 256,
+ "tokens_equal": 256,
+ "teacher_equal_ref": 256,
+ "first_h16_diff": null,
+ "first_token_diff": null,
+ "min_margin_ref": {
+  "p": 181,
+  "margin": 0.0,
+  "top_ids": [
+   198,
+   369
+  ]
+ },
+ "ref_done": {
+  "kind": "done",
+  "t": 1797441005.956,
+  "s": 48.1,
+  "gen": 256,
+  "argmax_mismatches": 0,
+  "peak_gb": 2.288,
+  "swapouts": 43740
+ }
+}
